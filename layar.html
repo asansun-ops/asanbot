@@ -126,11 +126,13 @@
       <select id="rSel"><option value="2d">2D Canvas</option><option value="webgl">WebGL</option></select></label>
     <label class="hint" style="margin:0">Layar Besar
       <select id="sSel"><option value="ws">WebSocket (semua)</option><option value="master">Master saja (hemat)</option></select></label>
+    <label class="hint" style="margin:0">Sinkron
+      <select id="ySel"><option value="on">Nyala (semua HP)</option><option value="off">Mati (master saja)</option></select></label>
     <label class="hint" style="margin:0">Server
       <select id="srvSel" disabled title="Server ditentukan GemPhoneFarm saat stream dibuka, tidak bisa dipilih dari sini"><option value="vn">VN</option></select></label>
     <button class="btn" id="qApply" type="button" title="Sambung ulang agar resolusi/bitrate baru dipakai server">Terapkan (sambung ulang)</button>
   </div>
-  <p class="hint" style="margin:-4px 0 8px">WebGL memakai GPU jadi layar besar lebih halus; kalau patah, coba WebGL + "Master saja" supaya CPU tidak decode semua HP sekaligus. Stream tetap WebSocket (WebRTC tidak disediakan API tautan share), server VN otomatis dari GemPhoneFarm.</p>
+  <p class="hint" style="margin:-4px 0 8px">WebGL memakai GPU jadi layar besar lebih halus; kalau patah, coba WebGL + "Master saja" supaya CPU tidak decode semua HP sekaligus. <b>Sinkron Nyala</b> = semua HP di-decode dan ketukan dikirim ke semua HP yang dicentang; <b>Sinkron Mati</b> = cuma master yang jalan. Stream tetap WebSocket (WebRTC tidak disediakan API tautan share), server VN otomatis dari GemPhoneFarm.</p>
   <div id="log"></div>
 
   <div id="stage">
@@ -200,7 +202,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var phones = [], master = null, sync = false, seq = 0;
-  var cfg = { q: null, fps: 0, render: "2d", stream: "ws" };
+  var cfg = { q: null, fps: 0, render: "2d", stream: "ws", sync: true };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); } catch (e) {}
 
   if (!SUP) $("nosup").hidden = false;
@@ -210,7 +212,7 @@
   function capFps() { return cfg.fps > 0 ? cfg.fps : PRESETS[effQ()].fps; }
   function thumbFps() { return Math.min(capFps(), 8); }
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
-  function showCfg() { $("qSel").value = effQ(); $("fSel").value = String(cfg.fps || 0); $("rSel").value = cfg.render === "webgl" ? "webgl" : "2d"; $("sSel").value = cfg.stream === "master" ? "master" : "ws"; }
+  function showCfg() { $("qSel").value = effQ(); $("fSel").value = String(cfg.fps || 0); $("rSel").value = cfg.render === "webgl" ? "webgl" : "2d"; $("sSel").value = cfg.stream === "master" ? "master" : "ws"; $("ySel").value = cfg.sync === false ? "off" : "on"; }
   function renderMode() { return cfg.render === "webgl" ? "webgl" : "2d"; }
   function streamMode() { return cfg.stream === "master" ? "master" : "ws"; }
   // Parameter stream dipasang di URL WebSocket (maxSize/bitrate/fps); kalau server mengabaikan, throttle di sisi klien tetap jalan.
@@ -288,6 +290,17 @@
     if (streamMode() !== "master") return;
     phones.forEach(function (p) { if (p !== master) { decKill(p); p.fw = 0; } });
     if (master) master.dec.started = false;
+  }
+  // Mode Sinkron: nyala = semua HP decode + ketukan ke semua yang dicentang;
+  // mati = cuma master yang decode dan disentuh (tidak ada ketukan buta ke HP yang layarnya diam).
+  function applySyncMode() {
+    sync = cfg.sync !== false;
+    cfg.stream = sync ? "ws" : "master";
+    if ($("sSel")) $("sSel").value = cfg.stream;
+    if ($("ySel")) $("ySel").value = sync ? "on" : "off";
+    saveCfg();
+    applyStreamMode();
+    updateTop();
   }
 
   /* ---------- log & modal ---------- */
@@ -661,7 +674,7 @@
   $("iFull").onclick = function () { var el = $("mscreen"); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen(); };
   $("iRe").onclick = function () { if (master) reconnect(master); };
   $("iClose").onclick = function () { if (!master) return; var p = master; decKill(p); AC.closeSession(p.s); p.s.status = "idle"; p.s.statusText = "Diputus"; p.fw = 0; refresh(p); log("#" + p.name + " diputus"); };
-  function toggleSync() { sync = !sync; updateTop(); }
+  function toggleSync() { cfg.sync = !sync; saveCfg(); applySyncMode(); log("Sinkron: " + (sync ? "Nyala — semua HP jalan bareng" : "Mati — cuma master yang jalan")); }
   $("tSync").onclick = toggleSync; $("iSync").onclick = toggleSync;
   $("tAll").onclick = function () { phones.forEach(function (p) { p.selected = true; p.cb.checked = true; }); persist(); updateTop(); };
   $("tNone").onclick = function () { phones.forEach(function (p) { p.selected = false; p.cb.checked = false; }); persist(); updateTop(); };
@@ -677,7 +690,8 @@
   $("qSel").onchange = function () { cfg.q = $("qSel").value; saveCfg(); log("Kualitas: " + PRESETS[cfg.q].label + " (klik Terapkan untuk sambung ulang)"); };
   $("fSel").onchange = function () { cfg.fps = +$("fSel").value || 0; saveCfg(); };
   $("rSel").onchange = function () { cfg.render = $("rSel").value; saveCfg(); applyRender(); log("Render Mode: " + (cfg.render === "webgl" ? "WebGL (GPU)" : "2D Canvas") + " — langsung dipakai, tanpa sambung ulang"); };
-  $("sSel").onchange = function () { cfg.stream = $("sSel").value; saveCfg(); applyStreamMode(); log("Layar Besar: " + (cfg.stream === "master" ? "Master saja — grid berhenti decode (hemat CPU)" : "WebSocket — semua HP di-decode")); };
+  $("sSel").onchange = function () { cfg.stream = $("sSel").value; cfg.sync = cfg.stream !== "master"; saveCfg(); applySyncMode(); log("Layar Besar: " + (cfg.stream === "master" ? "Master saja — grid berhenti decode (hemat CPU), Sinkron mati" : "WebSocket — semua HP di-decode, Sinkron nyala")); };
+  $("ySel").onchange = function () { cfg.sync = $("ySel").value !== "off"; saveCfg(); applySyncMode(); log("Sinkron: " + (cfg.sync ? "Nyala — semua HP jalan bareng" : "Mati — cuma master yang jalan")); };
   $("qApply").onclick = async function () { var l = phones.filter(function (p) { return p.s.status === "ok"; }); log("Sambung ulang " + l.length + " ponsel dengan kualitas " + PRESETS[effQ()].label + " / " + capFps() + " FPS"); for (var i = 0; i < l.length; i++) { await reconnect(l[i]); } };
 
   // tile "+ Rent Phone"
@@ -691,7 +705,7 @@
     var saved = JSON.parse(localStorage.getItem(PH_KEY) || "[]");
     saved.forEach(function (r) { if (r && r.token && r.pin) addPhone(r.token, r.pin, r.email, r.name, r.sel); });
   } catch (e) {}
-  showCfg(); applyRender(); updateTop();
+  showCfg(); applyRender(); applySyncMode(); updateTop();
   if (phones.length) { $("addpanel").open = false; connectAll(); }
   window.addEventListener("beforeunload", function () { phones.forEach(function (p) { try { AC.closeSession(p.s); } catch (e) {} }); });
 })();
