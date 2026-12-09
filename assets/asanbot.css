@@ -1,0 +1,68 @@
+/* AsanBot — lapisan rapian tampilan saja (kosmetik).
+   File ini HANYA mengatur jarak, perataan, dan keterbacaan.
+   Tidak ada logika, perintah, koordinat, atau perilaku yang diubah di sini.
+   Semua halaman memakai variabel warna yang sudah ada di <style> masing-masing. */
+
+body {
+  line-height: 1.5;
+}
+
+/* Ruang napas yang konsisten di layar lebar */
+@media (min-width: 760px) {
+  body { padding-left: 18px; padding-right: 18px; }
+  .wrap { padding-top: 20px; }
+}
+
+/* Judul dan subjudul: jarak yang rapi */
+h1 { margin: 6px 0 4px; letter-spacing: -0.01em; }
+h2 { margin: 14px 0 6px; }
+.sub { margin-bottom: 12px; }
+
+/* Navigasi antar halaman: tombol sejajar dan mudah diketuk */
+.nav { gap: 8px; align-items: center; }
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 7px 12px;
+}
+
+/* Panel / kartu: jarak dalam yang seragam */
+.panel, details.setup { padding: 14px; }
+.card { padding: 14px; }
+
+/* Tombol: tinggi dan jarak antar tombol yang konsisten */
+.btn, button { min-height: 34px; }
+.row { gap: 10px; }
+.toolbar { gap: 8px; }
+
+/* Kolom isian: teks lebih lega dibaca */
+textarea, input, select { line-height: 1.5; }
+label { margin-bottom: 4px; }
+
+/* Tabel daftar akun: baris tidak terlalu rapat */
+th, td { padding: 8px 6px; }
+
+/* Kotak log: baris log sedikit lebih lega */
+.outbox { line-height: 1.55; }
+
+/* Layar kecil: jangan terlalu mepet ke tepi */
+@media (max-width: 720px) {
+  body { padding-left: 12px; padding-right: 12px; }
+  .panel, details.setup { padding: 12px; }
+}
+
+/* Panel Layar gabungan (Debug+Layar): layar HP tampil di halaman yang sama */
+.layar-panel > summary { cursor: pointer; font-weight: 600; list-style: none; }
+.layar-panel > summary::before { content: "\25be  "; color: var(--muted, #9ca3af); }
+.layar-frame {
+  display: block;
+  width: 100%;
+  height: min(78vh, 780px);
+  border: 1px solid #334155;
+  border-radius: 10px;
+  background: #05070b;
+}
+@media (max-width: 720px) {
+  .layar-frame { height: 70vh; }
+}

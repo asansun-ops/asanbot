@@ -1,0 +1,3130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunOutlook · Kontrol Grup</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c55e'/%3E%3Cpath d='M8 11h16v12H8z' fill='none' stroke='%23052e16' stroke-width='2'/%3E%3Cpath d='M8 12l8 6 8-6' fill='none' stroke='%23052e16' stroke-width='2'/%3E%3C/svg%3E">
+<script src="/js/tokens.js"></script>
+<script src="/js/outlook.js"></script>
+<script src="/vendor/msgpackr.min.js"></script>
+<style>
+  :root { --bg:#0f1117; --card:#1a1d27; --border:#2a2e3a; --green:#22c55e; --blue:#3b82f6; --text:#e5e7eb; --muted:#9ca3af; --danger:#f87171; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; padding:8px 10px 12px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  @media (max-width:720px) { .split { grid-template-columns:1fr; } }
+  textarea#bulkEmails { min-height:160px; }
+  .link-rows { display:flex; flex-direction:column; gap:6px; margin-top:8px; max-height:260px; overflow:auto; }
+  .link-row { display:grid; grid-template-columns:92px minmax(0,1fr); gap:6px; align-items:center; }
+  .link-row input.hp-label { width:100%; padding:5px 7px; font-size:0.75rem; font-weight:700; }
+  .link-row .link-text { font:0.72rem ui-monospace,SFMono-Regular,Menlo,monospace; color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .apply-row { margin-top:8px; }
+  .brand { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:2px; }
+  .logo-mark { width:28px; height:28px; border-radius:8px; background:linear-gradient(135deg,#22c55e,#16a34a); display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px rgba(34,197,94,.18); flex-shrink:0; }
+  .logo-mark svg { width:20px; height:20px; }
+  h1 { text-align:center; font-size:1.12rem; letter-spacing:.02em; }
+  h1 .mail { color:#4ade80; }
+  .sub { text-align:center; color:var(--muted); font-size:0.72rem; margin-bottom:8px; }
+  .sub a { color:#86efac; text-decoration:none; }
+  .sub a:hover { text-decoration:underline; }
+  .panel { background:#1e293b; border-radius:10px; padding:10px 12px; font-size:0.8rem; margin:0 0 8px; border:1px solid #1f2937; }
+  label { display:block; margin:4px 0 3px; color:#94a3b8; font-size:0.75rem; }
+  textarea, input[type=text], input[type=password], input[type=number] {
+    width:100%; padding:7px 8px; border-radius:8px; border:1px solid #334155;
+    background:#0f172a; color:#e2e8f0; font-size:0.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  .tile-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin-top:6px; }
+  @media (max-width:720px) { .tile-grid { grid-template-columns:1fr 1fr; } }
+  .tile-grid label { margin-top:0; }
+  .chkrow { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .chkrow .remember { margin:0; }
+  #chromePreview { margin-top:8px; color:#cbd5e1; font-size:0.75rem; line-height:1.45; }
+  .btn-preset { background:#1e3a5f; color:#dbeafe; }
+  textarea { resize:vertical; min-height:84px; line-height:1.4; }
+  .row { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:6px; }
+  .row .grow { flex:1; min-width:160px; }
+  .remember { display:inline-flex; align-items:center; gap:6px; color:#cbd5e1; font-size:0.78rem; font-weight:600; user-select:none; margin:0 4px 2px 0; cursor:pointer; }
+  .remember input { width:16px; height:16px; accent-color:var(--green); }
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .btn { border:none; border-radius:8px; padding:7px 12px; font-size:0.78rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; }
+  .btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .btn-green { background:var(--green); color:#fff; }
+  .btn-blue { background:var(--blue); color:#fff; }
+  .btn-gray { background:#374151; color:#fff; }
+  .hint { color:var(--muted); font-size:0.72rem; margin-top:6px; line-height:1.4; }
+  .phones { display:grid; gap:6px; }
+  .phone {
+    display:flex; flex-direction:column; gap:6px;
+    background:#0f172a; border:1px solid #334155; border-radius:8px; padding:7px 9px;
+  }
+  .phone-top { display:grid; grid-template-columns:auto auto 1fr auto; gap:8px; align-items:center; }
+  .phone .tag { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.75rem; color:#cbd5e1; }
+  .phone .st { font-size:0.75rem; font-weight:600; white-space:nowrap; }
+  .phone .per-text { width:100%; padding:5px 7px; font-size:0.75rem; }
+  .phone-sync { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; align-items:center; }
+  .phone-sync .val { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:0.72rem; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .phone-sync .muted { color:#9ca3af; }
+  .badge { font-size:0.68rem; font-weight:700; margin-left:6px; }
+  .badge.new { color:#4ade80; }
+  .badge.wait { color:#fbbf24; }
+  .btn-xs { padding:4px 8px; font-size:0.7rem; }
+  .st.idle { color:var(--muted); }
+  .st.wait { color:#fbbf24; }
+  .st.ok { color:#4ade80; }
+  .st.err { color:var(--danger); }
+  .outbox {
+    background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px;
+    min-height:90px; max-height:260px; overflow:auto; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:0.75rem; white-space:pre-wrap; word-break:break-word; color:#d1d5db;
+  }
+  .outbox .ph { color:#86efac; font-weight:700; }
+  .outbox .err { color:var(--danger); }
+  .outbox .stamp, .empty { color:var(--muted); }
+
+  .nav { display:flex; gap:8px; margin:0 0 12px; }
+  .phone-assign { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 6px; align-items:center; margin-top:6px; }
+  .phone-assign input, .phone-assign select { width:100%; padding:5px 7px; font-size:0.75rem; }
+  .phone-otp { font-size:0.72rem; color:#94a3b8; min-height:1.1em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .phone-otp .otp { color:#86efac; font-weight:700; font-family:ui-monospace,Menlo,monospace; }
+  .otp-modes { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:8px 0 4px; }
+  .coord-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:6px 10px; margin-top:6px; }
+  .coord-row { display:grid; grid-template-columns:72px 1fr 1fr; gap:6px; align-items:center; }
+  .coord-row span { color:#94a3b8; font-size:0.72rem; font-weight:700; }
+  .coord-row input { padding:5px 7px; font-size:0.75rem; }
+  .tap-extra { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-top:8px; }
+  @media (max-width:720px) { .tap-extra { grid-template-columns:1fr; } }
+  #otpTapPanel { margin-top:8px; }
+  #otpTapPanel[hidden] { display:none !important; }
+  #tapBulk { min-height:92px; }
+
+  .wrap { max-width:1180px; }
+  .nav { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+  .nav a {
+    color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700;
+    border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px;
+  }
+  .nav a.on { background:#166534; color:#fff; }
+  .toolbar.sticky {
+    position:sticky; top:0; z-index:8; background:var(--bg);
+    border-bottom:1px solid #334155; padding:8px 0 10px; margin:0 0 10px;
+  }
+  .toolbar.sticky .btn { padding:10px 14px; font-size:0.88rem; }
+  .btn-green { background:var(--green); color:#052e16; }
+  .counts { font-size:0.75rem; color:var(--muted); margin:6px 0 8px; }
+  .bulk-progress { color:#fbbf24; font-weight:700; margin-left:10px; }
+  .st.busy { color:#fbbf24; font-weight:700; }
+  .pin-row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin:0 0 8px; }
+  .pin-row .grow { flex:1; min-width:180px; }
+  .tbl-wrap { overflow:auto; margin-top:4px; }
+  table.hp-table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+  .hp-table th, .hp-table td { text-align:left; padding:7px 6px; border-bottom:1px solid #334155; vertical-align:middle; }
+  .hp-table th { color:#94a3b8; font-size:0.7rem; font-weight:700; white-space:nowrap; }
+  .hp-table td.hp { font:700 0.78rem ui-monospace,Menlo,monospace; color:#e2e8f0; white-space:nowrap; }
+  .hp-table td.hp .conn-badge {
+    display:inline-block; margin-left:6px; padding:1px 7px; border-radius:999px;
+    font:600 0.62rem/1.45 system-ui,sans-serif; vertical-align:middle; white-space:nowrap;
+  }
+  .hp-table td.hp .conn-badge.on { background:#14532d; color:#86efac; }
+  .hp-table td.hp .conn-badge.off { background:#1e293b; color:#94a3b8; }
+  .hp-table td.hp .conn-badge.wait { background:#3b2a0a; color:#fbbf24; }
+  .hp-table td.hp .conn-badge.err { background:#3f1515; color:#fca5a5; }
+  .hp-table td.hp .sub { display:block; color:#94a3b8; font-weight:600; font-size:0.68rem; margin:0; text-align:left; overflow:hidden; text-overflow:ellipsis; max-width:220px; }
+  .hp-table td select { padding:4px 6px; font-size:0.72rem; min-width:140px; }
+  .hp-table .otp { font:700 0.85rem ui-monospace,Menlo,monospace; color:#86efac; }
+  .hp-table .otp-old { font:700 0.85rem ui-monospace,Menlo,monospace; color:#cbd5e1; }
+  .hp-table .otp-time { display:block; color:#94a3b8; font-weight:600; font-size:0.65rem; margin-top:1px; }
+  .hp-table .otp-junk { display:inline-block; margin-left:5px; padding:0 5px; border-radius:999px; background:#3b2a0a; color:#fbbf24; font:700 0.58rem/1.5 system-ui,sans-serif; vertical-align:middle; }
+  .hp-table .otp-na { color:#64748b; font-weight:700; }
+  .hp-table td.otp-cell { white-space:nowrap; vertical-align:top; }
+  .hp-table .st.ready { color:#86efac; font-weight:700; }
+  .hp-table .st.stale { color:#fb923c; font-weight:700; }
+  .hp-table .st.wait { color:#fbbf24; font-weight:700; }
+  .hp-table .st.ok { color:#86efac; font-weight:700; }
+  .hp-table .st.err { color:var(--danger); font-weight:700; }
+  .hp-table .st.idle { color:var(--muted); font-weight:700; }
+  .hp-table .acts { display:flex; gap:4px; flex-wrap:wrap; }
+  .hp-table input[type=checkbox] { width:16px; height:16px; accent-color:var(--green); }
+  details.setup { background:#1e293b; border:1px solid #1f2937; border-radius:10px; padding:8px 12px; margin:0 0 8px; }
+  details.setup > summary { cursor:pointer; font-weight:700; color:#cbd5e1; font-size:0.82rem; }
+  details.setup .hint { margin-top:8px; }
+  #phonesEmpty { padding:10px 0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#052e16" stroke-width="2"><path d="M4 7h16v11H4z"/><path d="M4 8l8 6 8-6"/></svg>
+      </div>
+      <h1>Sun<span class="mail">Outlook</span></h1>
+    </div>
+    <p class="sub">Kontrol Grup — satu baris per HP. Pasang email dari Impor, cek OTP, lalu ketik atau klik OTP.</p>
+    <div class="nav">
+      <a href="/">Impor</a>
+      <a class="on" href="/grup">Kontrol Grup</a>
+      <a href="/alur">Alur</a>
+      <a href="/vsphone">VSPhone</a>
+      <a href="/layar">Layar</a>
+    </div>
+
+    <div class="toolbar sticky">
+      <button type="button" class="btn btn-green" id="btnCekAll">Cek OTP semua</button>
+      <button type="button" class="btn btn-green" id="btnConnect">Hubungkan</button>
+      <button type="button" class="btn btn-gray" id="btnDisconnect" disabled>Putuskan</button>
+      <button type="button" class="btn btn-green" id="btnEmailAll" disabled>Ketik Email semua</button>
+      <button type="button" class="btn btn-green" id="btnOtpAll" disabled>Ketik OTP semua</button>
+      <button type="button" class="btn btn-green" id="btnOtpClick" disabled>Klik OTP semua</button>
+      <label class="remember"><input type="radio" name="otpMode" id="otpModeType" value="type" checked> OTP biasa</label>
+      <label class="remember"><input type="radio" name="otpMode" id="otpModeTap" value="tap"> OTP klik</label>
+    </div>
+
+    <div class="pin-row">
+      <div class="grow">
+        <label for="pin">PIN share (untuk semua link, kecuali ada PIN di barisnya)</label>
+        <input id="pin" type="password" inputmode="numeric" maxlength="20" autocomplete="off" spellcheck="false" placeholder="PIN 4–20 angka">
+      </div>
+      <label class="remember"><input type="checkbox" id="ingat"> Ingat di perangkat ini</label>
+    </div>
+    <p class="counts"><span id="countsLine">HP: 0 · Email: 0 · OTP siap: 0</span><span id="bulkProgress" class="bulk-progress"></span></p>
+
+    <div class="panel">
+      <div class="tbl-wrap">
+        <table class="hp-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="chkAll" aria-label="Pilih semua"></th>
+              <th>HP</th>
+              <th>Email</th>
+              <th>OTP Terbaru</th>
+              <th>OTP Lama</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="phones"></tbody>
+        </table>
+      </div>
+      <div id="phonesEmpty" class="empty">Belum ada HP. Buka bagian Link dan email, tempel link share, lalu pasang email dari Impor.</div>
+      <div id="perTexts" hidden></div>
+    </div>
+
+    <details class="setup">
+      <summary>Link dan email</summary>
+      <div class="split">
+        <div>
+          <label for="links">Link share (satu per baris)</label>
+          <textarea id="links" placeholder="https://gemphonefarm.com/share/device/xxxxx&#10;https://gemphonefarm.com/share/device/yyyyy|1234" spellcheck="false" autocomplete="off"></textarea>
+          <div id="linkRows" class="link-rows"></div>
+          <p class="hint">Kotak di kiri tiap link untuk nomor HP, misalnya HP 1 atau 1. PIN boleh ditulis di baris, misalnya <code>link|1234</code>. Butuh izin Full Control. Biarkan tab ini terbuka selama terhubung.</p>
+        </div>
+        <div>
+          <label for="bulkEmails">Email Outlook (satu per baris)</label>
+          <textarea id="bulkEmails" placeholder="contoh1@outlook.com&#10;contoh2@outlook.com" spellcheck="false" autocomplete="off"></textarea>
+          <p class="hint" id="emailHint">Tempel banyak email sekaligus. Urutan sama dengan daftar link / HP. Harus sudah diimpor di tab Impor. Bisa juga dipilih di kolom Email pada tabel.</p>
+          <div class="toolbar apply-row">
+            <button type="button" class="btn btn-green" id="btnApplyEmails">Pasang email ke HP</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details class="setup" id="otpTapPanel">
+      <summary>Koordinat keypad OTP klik</summary>
+      <p class="hint">Koordinat angka 0–9 sudah terisi (piksel layar HP, acuan 1080×2640). Ketukan otomatis disesuaikan ke ukuran video stream HP. Confirm masih opsional. Bisa tempel massal, misalnya <code>1=100,200</code>.</p>
+      <div class="coord-grid" id="tapCoordGrid"></div>
+      <div class="tap-extra">
+        <div>
+          <label for="tapDelay">Jeda antar ketuk (ms)</label>
+          <input id="tapDelay" type="number" min="40" max="3000" step="10" value="120">
+        </div>
+        <div>
+          <label for="tapScreenW">Lebar layar HP (px)</label>
+          <input id="tapScreenW" type="number" min="1" max="4000" step="1" value="1080">
+        </div>
+        <div>
+          <label for="tapScreenH">Tinggi layar HP (px)</label>
+          <input id="tapScreenH" type="number" min="1" max="4000" step="1" value="2640">
+        </div>
+      </div>
+      <label for="tapBulk" style="margin-top:8px">Tempel koordinat massal</label>
+      <textarea id="tapBulk" placeholder="1=100,200&#10;2=200,200&#10;0=100,400&#10;confirm=300,500" spellcheck="false" autocomplete="off"></textarea>
+      <div class="toolbar" style="margin-top:6px">
+        <button type="button" class="btn btn-gray" id="btnTapBulk">Pasang koordinat</button>
+      </div>
+    </details>
+
+    <details class="setup" id="chromeTilePanel">
+      <summary>Susun di Chrome / Layar</summary>
+      <p class="hint">Buka tiap link HP sebagai jendela Chrome sempit, berjejer, tanpa tab dan address bar. Pakai profil Chrome yang sudah login GemPhoneFarm.</p>
+      <div class="tile-grid">
+        <div>
+          <label for="chromeCount">Jumlah jendela</label>
+          <input id="chromeCount" type="number" min="1" max="40" placeholder="Semua link" inputmode="numeric">
+        </div>
+        <div>
+          <label for="chromeCols">Kolom per baris</label>
+          <input id="chromeCols" type="number" min="1" max="20" placeholder="Auto" inputmode="numeric">
+        </div>
+        <div>
+          <label for="chromeW">Lebar (px)</label>
+          <input id="chromeW" type="number" min="200" max="1200" inputmode="numeric">
+        </div>
+        <div>
+          <label for="chromeH">Tinggi (px)</label>
+          <input id="chromeH" type="number" min="280" max="1600" inputmode="numeric">
+        </div>
+      </div>
+      <div class="toolbar" style="margin-top:8px">
+        <button type="button" class="btn btn-preset" id="btnChromeKecil" data-preset="kecil">Kecil</button>
+        <button type="button" class="btn btn-preset" id="btnChromeSedang" data-preset="sedang">Sedang</button>
+        <button type="button" class="btn btn-preset" id="btnChromeBesar" data-preset="besar">Besar</button>
+        <button type="button" class="btn btn-gray" id="btnChromeFitScreen">Sesuaikan ke layar ini</button>
+      </div>
+      <div class="chkrow">
+        <label class="remember"><input type="checkbox" id="chromeSidebar" checked> Sertakan bilah kontrol kanan (~120 px)</label>
+        <label class="remember"><input type="checkbox" id="chromeAutofit" checked> Auto-fit: perkecil agar semua jendela muat di layar</label>
+      </div>
+      <div id="chromePreview"></div>
+      <div class="toolbar">
+        <a class="btn btn-green" id="btnChromeLayar" href="/layar">Tampilan Grid</a>
+        <button type="button" class="btn btn-blue" id="btnChromeScript">Unduh skrip Chrome (.zip)</button>
+      </div>
+      <p class="hint">Cara pakai: unduh file zip di komputer Windows yang akan dipakai, extrak isinya, lalu klik dua kali <code>sunoutlook-susun-chrome.bat</code>. File <code>.bat</code> dan <code>.ps1</code> harus tetap satu folder. Izinkan jika Windows bertanya. Chrome harus sudah terpasang dan sudah login GemPhoneFarm. Skrip memakai profil Chrome biasa (login tidak hilang). Jumlah jendela default = jumlah link; bisa dikurangi di kotak Jumlah jendela.</p>
+    </details>
+
+    <details class="setup">
+      <summary>Perintah manual / Type Text</summary>
+      <label for="cmd">Perintah ADB</label>
+      <div class="row">
+        <div class="grow">
+          <input id="cmd" type="text" placeholder="echo test" spellcheck="false" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-blue" id="btnRun" disabled>Jalankan di semua</button>
+      </div>
+      <label for="typeText" style="margin-top:8px">Ketik teks di layar (bukan ADB)</label>
+      <div class="row">
+        <div class="grow">
+          <input id="typeText" type="text" placeholder="tes123" spellcheck="false" autocomplete="off">
+        </div>
+        <button type="button" class="btn btn-green" id="btnType" disabled>Ketik Teks di semua</button>
+      </div>
+      <p class="hint">Sama seperti menu Type Text di gemphonefarm: teks ditempel ke kolom yang sedang aktif di HP.</p>
+      <label for="typeList" style="margin-top:8px">Teks manual berbeda per HP (bukan email)</label>
+      <textarea id="typeList" placeholder="tes123a&#10;tes123b" spellcheck="false" autocomplete="off" style="min-height:64px"></textarea>
+      <div class="toolbar">
+        <button type="button" class="btn btn-gray" id="btnFillList">Isi ke tiap HP</button>
+        <button type="button" class="btn btn-green" id="btnTypeEach" disabled>Ketik per HP</button>
+      </div>
+      <p class="hint">Daftar ini untuk ketik teks manual. Email dan OTP memakai kolom di tabel.</p>
+      <label style="margin-top:8px">Hasil</label>
+      <div class="outbox" id="out"><span class="empty pholder">Hasil perintah akan muncul di sini.</span></div>
+    </details>
+  </div>
+
+<script>
+(function () {
+  const API = "https://app.gemlogin.vn/api";
+  const STORE_KEY = "sunoutlook-grup-v1";
+  const ASSIGN_KEY = "sunoutlook-grup-assign-v1";
+  const EMAILS_KEY = "sunoutlook-grup-emails-v1";
+  const LABEL_KEY = "sunoutlook-grup-labels-v1";
+  const LINKS_KEY_ALWAYS = "sunoutlook-grup-links-v1";
+  const VALIDATE_LIMIT = 5;
+  const VALIDATE_WINDOW = 60000;
+  const VALIDATE_RETRY_MS = 15000;
+  const CONNECT_CONCURRENCY = 3;
+  const CONNECT_SPACING_MS = 600;
+  const CONNECT_RETRIES = 6;
+  const CONNECT_TIMEOUT_MS = 10000;
+  const SESSION_CACHE_KEY = "sunoutlook-grup-session-v1";
+  const HEARTBEAT_MS = 120000;
+  const PING_MS = 30000;
+  const SHELL_TIMEOUT = 20000;
+  const BLOCKS = [
+    { pattern: /setprop\s+vichanger\.wipedata\b/i, description: "setprop vichanger.wipedata" },
+    { pattern: /setprop\s+daomai\.wipe_data\b/i, description: "setprop daomai.wipe_data" },
+    { pattern: /setprop\s+vichanger\.wipe_data\b/i, description: "setprop vichanger.wipe_data" }
+  ];
+
+  function makeCodec() {
+    // One packer/unpacker per WebSocket. msgpackr record defs are per connection;
+    // a shared packer can send record IDs the other phone's server never saw.
+    return {
+      packr: new msgpackr.Packr({ structuredClone: true, useRecords: true, bundleStrings: true }),
+      unpackr: new msgpackr.Unpackr({ structuredClone: true, useRecords: true, bundleStrings: true, mapsAsObjects: true })
+    };
+  }
+
+  const els = {
+    links: document.getElementById("links"),
+    linkRows: document.getElementById("linkRows"),
+    bulkEmails: document.getElementById("bulkEmails"),
+    emailHint: document.getElementById("emailHint"),
+    btnApplyEmails: document.getElementById("btnApplyEmails"),
+    pin: document.getElementById("pin"),
+    ingat: document.getElementById("ingat"),
+    btnConnect: document.getElementById("btnConnect"),
+    btnDisconnect: document.getElementById("btnDisconnect"),
+    btnRun: document.getElementById("btnRun"),
+    typeText: document.getElementById("typeText"),
+    btnType: document.getElementById("btnType"),
+    typeList: document.getElementById("typeList"),
+    btnFillList: document.getElementById("btnFillList"),
+    btnTypeEach: document.getElementById("btnTypeEach"),
+    btnEmailAll: document.getElementById("btnEmailAll"),
+    btnOtpAll: document.getElementById("btnOtpAll"),
+    btnOtpClick: document.getElementById("btnOtpClick"),
+    otpModeType: document.getElementById("otpModeType"),
+    otpModeTap: document.getElementById("otpModeTap"),
+    otpTapPanel: document.getElementById("otpTapPanel"),
+    tapCoordGrid: document.getElementById("tapCoordGrid"),
+    tapDelay: document.getElementById("tapDelay"),
+    tapScreenW: document.getElementById("tapScreenW"),
+    tapScreenH: document.getElementById("tapScreenH"),
+    tapBulk: document.getElementById("tapBulk"),
+    btnTapBulk: document.getElementById("btnTapBulk"),
+    btnCekAll: document.getElementById("btnCekAll"),
+    phones: document.getElementById("phones"),
+    phonesEmpty: document.getElementById("phonesEmpty"),
+    countsLine: document.getElementById("countsLine"),
+    bulkProgress: document.getElementById("bulkProgress"),
+    chkAll: document.getElementById("chkAll"),
+    perTexts: document.getElementById("perTexts"),
+
+    cmd: document.getElementById("cmd"),
+    out: document.getElementById("out")
+  };
+
+  const sessions = [];
+  const validateTimes = [];
+
+  function blockedCommand(cmd) {
+    for (const { pattern, description } of BLOCKS) {
+      if (pattern.test(cmd)) return description;
+    }
+    return null;
+  }
+
+  function jwtPayload(token) {
+    try {
+      const part = token.split(".")[1];
+      if (!part) return {};
+      const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+      return JSON.parse(atob(pad));
+    } catch {
+      return {};
+    }
+  }
+
+  function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+  function flattenApiMsg(v) {
+    if (v == null) return "";
+    if (typeof v === "string") return v;
+    if (typeof v === "object") {
+      const inner = v.message || v.error || v.statusCode || "";
+      if (typeof inner === "string" && inner) return inner;
+      if (inner && typeof inner === "object") return flattenApiMsg(inner);
+      try { return JSON.stringify(v); } catch { return String(v); }
+    }
+    return String(v);
+  }
+
+  function isThrottleRes(res, err) {
+    if (res) {
+      if (res.status === 429 || res.status === 503) return true;
+      const text = flattenApiMsg(res.json) + " " + flattenApiMsg(res.json && res.json.message) + " " + flattenApiMsg(res.json && res.json.error);
+      if (/ThrottlerException|Too Many Requests|too many requests|statusCode\W*429/i.test(text)) return true;
+    }
+    if (err) {
+      const m = String(err && (err.message || err) || "");
+      if (/ThrottlerException|Too Many Requests/i.test(m)) return true;
+      if (err.status === 429 || err.status === 503) return true;
+    }
+    return false;
+  }
+
+  function isLive(s) {
+    return !!(s && s.status === "ok" && s.ws && s.ws.readyState === WebSocket.OPEN);
+  }
+
+  function needsConnect(s) {
+    if (!s || s.kind === "view") return false;
+    if (s.connecting) return false;
+    return !isLive(s);
+  }
+
+  function gatherConnectTargets() {
+    const checked = sessions.filter((s) => s.rowChecked);
+    const pool = checked.length ? checked : sessions.slice();
+    return pool.filter(needsConnect);
+  }
+
+  function isPinRejected(res) {
+    if (!res || isThrottleRes(res)) return false;
+    if (res.status === 401 || res.status === 403) return true;
+    const text = flattenApiMsg(res.json) + " " + flattenApiMsg(res.json && res.json.message);
+    if (/invalid pin|pin ditolak|wrong pin|incorrect pin|pin salah|unauthorized/i.test(text)) return true;
+    if (res.json && res.json.success === false && res.status >= 400 && res.status !== 429) return true;
+    return false;
+  }
+
+  function loadSessionCache() {
+    try { return JSON.parse(localStorage.getItem(SESSION_CACHE_KEY) || "{}") || {}; } catch { return {}; }
+  }
+
+  function saveSessionCache(map) {
+    try { localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(map)); } catch {}
+  }
+
+  function shareCacheKey(shareToken) {
+    const raw = String(shareToken || "").trim();
+    if (!raw) return "";
+    const urlMatch = raw.match(/share\/device\/([A-Za-z0-9_-]+)/i);
+    if (urlMatch) return urlMatch[1];
+    const viewMatch = raw.match(/\/devices\/([A-Za-z0-9_-]+)/i);
+    if (viewMatch) return viewMatch[1];
+    return raw;
+  }
+
+  function cachedSession(shareToken) {
+    const key = shareCacheKey(shareToken);
+    if (!key) return null;
+    const map = loadSessionCache();
+    let row = map[key] || map[shareToken] || null;
+    if (!row || !row.guestToken) {
+      const want = key.toLowerCase();
+      const found = Object.keys(map).find((k) => String(k).toLowerCase() === want);
+      row = found ? map[found] : null;
+    }
+    if (!row || !row.guestToken) return null;
+    return row;
+  }
+
+  function rememberSession(shareToken, guestToken, permission) {
+    const key = shareCacheKey(shareToken);
+    if (!key || !guestToken) return;
+    const pay = jwtPayload(guestToken);
+    const map = loadSessionCache();
+    map[key] = {
+      guestToken,
+      permission: permission || "",
+      exp: pay.exp || 0,
+      cachedAt: Date.now()
+    };
+    if (shareToken && shareToken !== key) delete map[shareToken];
+    saveSessionCache(map);
+  }
+
+  function dropCachedSession(shareToken) {
+    const key = shareCacheKey(shareToken);
+    if (!key && !shareToken) return;
+    const map = loadSessionCache();
+    let changed = false;
+    [key, shareToken].forEach((k) => {
+      if (k && map[k]) { delete map[k]; changed = true; }
+    });
+    const want = String(key || shareToken || "").toLowerCase();
+    Object.keys(map).forEach((k) => {
+      if (String(k).toLowerCase() === want) { delete map[k]; changed = true; }
+    });
+    if (changed) saveSessionCache(map);
+  }
+
+  async function staggerPool(items, concurrency, spacingMs, fn) {
+    const running = new Set();
+    let lastStart = 0;
+    for (const item of items) {
+      while (running.size >= concurrency) {
+        await Promise.race(running);
+      }
+      const wait = lastStart ? lastStart + spacingMs - Date.now() : 0;
+      if (wait > 0) await sleep(wait);
+      lastStart = Date.now();
+      let p;
+      p = Promise.resolve().then(() => fn(item)).catch(() => {}).finally(() => running.delete(p));
+      running.add(p);
+    }
+    await Promise.all(Array.from(running));
+  }
+
+  let validateGate = Promise.resolve();
+  let validateBlockedUntil = 0;
+  let connectBatch = null;
+
+  function rateResetMs(headers, fallbackMs) {
+    const h = headers || {};
+    const ra = h["retry-after"] || h["x-retry-after"];
+    if (ra != null && String(ra).trim()) {
+      const n = Number(ra);
+      if (Number.isFinite(n) && n >= 0) {
+        return Math.min(180000, Math.max(1000, n <= 3600 ? n * 1000 : n));
+      }
+      const d = Date.parse(ra);
+      if (!Number.isNaN(d)) return Math.min(180000, Math.max(1000, d - Date.now()));
+    }
+    const reset = Number(h["x-ratelimit-reset"]);
+    if (Number.isFinite(reset) && reset > 0) {
+      if (reset < 1e9) return Math.min(180000, Math.max(1000, reset * 1000));
+      return Math.min(180000, Math.max(1000, reset * 1000 - Date.now()));
+    }
+    return fallbackMs || VALIDATE_WINDOW;
+  }
+
+  function throttleWaitMs(res) {
+    const fromHdr = rateResetMs(res && res.headers, VALIDATE_RETRY_MS);
+    return Math.max(1000, Math.min(VALIDATE_RETRY_MS, fromHdr));
+  }
+
+  function noteValidateThrottle(res) {
+    const now = Date.now();
+    validateBlockedUntil = Math.max(validateBlockedUntil, now + VALIDATE_RETRY_MS);
+    while (validateTimes.length < VALIDATE_LIMIT) validateTimes.push(now);
+  }
+
+  function nextValidateWaitMs() {
+    const now = Date.now();
+    while (validateTimes.length && now - validateTimes[0] >= VALIDATE_WINDOW) validateTimes.shift();
+    const block = validateBlockedUntil - now;
+    if (validateTimes.length < VALIDATE_LIMIT && block <= 0) return 0;
+    const fromTimes = validateTimes.length ? (validateTimes[0] + VALIDATE_WINDOW - now) : 0;
+    const untilSlot = Math.max(0, block, fromTimes);
+    if (untilSlot <= 0) return 0;
+    return Math.max(250, Math.min(VALIDATE_RETRY_MS, untilSlot));
+  }
+
+  function updateConnectProgress() {
+    if (!connectBatch || typeof setBulkProgress !== "function") return;
+    const total = connectBatch.total;
+    const targets = connectBatch.targets || [];
+    const ok = targets.filter(isLive).length;
+    const pending = targets.filter((s) => s.connecting && !isLive(s));
+    let maxWait = 0;
+    pending.forEach((s) => {
+      const m = String(s.statusText || "").match(/dalam (\d+)s/);
+      if (m) maxWait = Math.max(maxWait, parseInt(m[1], 10));
+    });
+    let text = "Terhubung " + ok + "/" + total;
+    if (pending.length) text += " · antri " + pending.length + " HP";
+    if (maxWait) text += " · ±" + maxWait + "s";
+    setBulkProgress(text);
+  }
+
+  async function countdownRow(s, until) {
+    while (Date.now() < until) {
+      if (s.stopConnect) return false;
+      if (s.preferNow) {
+        s.preferNow = false;
+        return true;
+      }
+      const left = Math.max(1, Math.ceil((until - Date.now()) / 1000));
+      s.status = "wait";
+      s.statusText = "Antri, tersambung dalam " + left + "s";
+      if (typeof updateConnBadge === "function") updateConnBadge(s);
+      updateConnectProgress();
+      await sleep(Math.min(250, Math.max(0, until - Date.now())));
+    }
+    return !s.stopConnect;
+  }
+
+  async function acquireValidateSlot(s) {
+    while (!s.stopConnect) {
+      let wait = 0;
+      let go = false;
+      const prev = validateGate;
+      let release;
+      validateGate = new Promise((r) => { release = r; });
+      try {
+        await prev;
+        wait = nextValidateWaitMs();
+        if (wait <= 0) {
+          validateTimes.push(Date.now());
+          go = true;
+        }
+      } finally {
+        release();
+      }
+      if (go) return true;
+      if (!(await countdownRow(s, Date.now() + wait))) return false;
+    }
+    return false;
+  }
+
+  async function api(method, path, { token, body, timeoutMs } = {}) {
+    const headers = { Accept: "application/json" };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers.Authorization = "Bearer " + token;
+    const ms = timeoutMs == null ? 20000 : timeoutMs;
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), ms);
+    try {
+      const res = await fetch(API + path, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: ac.signal
+      });
+      let json = null;
+      try { json = await res.json(); } catch {}
+      const hdrs = {};
+      try {
+        if (res.headers && typeof res.headers.forEach === "function") {
+          res.headers.forEach((v, k) => { hdrs[String(k).toLowerCase()] = v; });
+        }
+      } catch {}
+      return { status: res.status, json, timeout: false, headers: hdrs };
+    } catch (e) {
+      if (e && (e.name === "AbortError" || /aborted|timeout/i.test(String(e.message || "")))) {
+        return { status: 0, json: { message: "Timeout" }, timeout: true, headers: {} };
+      }
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function parseLines(text, defaultPin) {
+    const items = [];
+    const seen = new Set();
+    for (const rawLine of text.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      let pin = defaultPin;
+      let source = line;
+      const pinMatch = line.match(/^(.*)\|(\d{4,20})$/);
+      if (pinMatch) {
+        source = pinMatch[1].trim();
+        pin = pinMatch[2];
+      }
+      let token = source;
+      let kind = "share";
+      const urlMatch = source.match(/share\/device\/([A-Za-z0-9_-]{6,128})/i);
+      const viewMatch = source.match(/\/devices\/([A-Za-z0-9_-]+)\/view\/?/i);
+      if (urlMatch) token = urlMatch[1];
+      else if (viewMatch) {
+        token = viewMatch[1];
+        kind = "view";
+      } else if (/^[A-Za-z0-9_-]{6,128}$/.test(source)) token = source;
+      else {
+        items.push({ error: "Link tidak dikenali: " + source });
+        continue;
+      }
+      const key = (kind + ":" + token).toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ token, pin, label: token, source: source, kind: kind });
+    }
+    return items;
+  }
+
+  function shortLabel(token) {
+    if (!token) return "HP";
+    return token.length <= 16 ? token : "…" + token.slice(-10);
+  }
+
+  function refreshLiveButtons() {
+    const live = sessions.some(isLive);
+    els.btnDisconnect.disabled = !sessions.some(isLive);
+    els.btnRun.disabled = !live;
+    els.btnType.disabled = !live;
+    els.btnTypeEach.disabled = !live;
+    if (els.btnEmailAll) els.btnEmailAll.disabled = !live;
+    if (els.btnOtpAll) els.btnOtpAll.disabled = !live;
+    if (els.btnOtpClick) els.btnOtpClick.disabled = !live;
+  }
+
+  function setBusy(busy) {
+    els.btnConnect.disabled = false;
+    refreshLiveButtons();
+  }
+
+  function harvestPerText() {
+    document.querySelectorAll(".per-text").forEach((inp) => {
+      const i = parseInt(inp.getAttribute("data-i"), 10);
+      if (sessions[i]) sessions[i].perText = inp.value;
+    });
+  }
+
+  function vaultEmails() {
+    try {
+      return (window.SunTokens ? SunTokens.loadVault() : []).map((a) => a.email).filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
+  function assignedMap() {
+    try { return JSON.parse(localStorage.getItem(ASSIGN_KEY) || "{}") || {}; } catch { return {}; }
+  }
+
+  function saveAssigned() {
+    try {
+      const map = assignedMap();
+      for (const s of sessions) {
+        if (s.token) {
+          const v = (s.assignedEmail || "").trim();
+          if (v) map[s.token] = v;
+          else delete map[s.token];
+        }
+      }
+      localStorage.setItem(ASSIGN_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function harvestAssign() {
+    if (!els.phones) return;
+    els.phones.querySelectorAll("[data-email-i]").forEach((inp) => {
+      const i = parseInt(inp.getAttribute("data-email-i"), 10);
+      if (sessions[i]) sessions[i].assignedEmail = (inp.value || "").trim();
+    });
+    saveAssigned();
+  }
+
+  function labelMap() {
+    try { return JSON.parse(localStorage.getItem(LABEL_KEY) || "{}") || {}; } catch { return {}; }
+  }
+
+  function saveLabels() {
+    try {
+      const map = labelMap();
+      for (const s of sessions) {
+        if (!s.token) continue;
+        const v = (s.hpLabel || "").trim();
+        if (v) map[s.token] = v;
+        else delete map[s.token];
+      }
+      localStorage.setItem(LABEL_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function harvestLabels() {
+    if (!els.linkRows) return;
+    els.linkRows.querySelectorAll(".hp-label").forEach((inp) => {
+      const i = parseInt(inp.getAttribute("data-i"), 10);
+      if (sessions[i]) sessions[i].hpLabel = (inp.value || "").trim();
+    });
+    saveLabels();
+  }
+
+  function phoneName(s, i) {
+    const lab = String((s && s.hpLabel) || "").trim();
+    return lab || ("HP " + (i + 1));
+  }
+
+  function parseEmailLines(text) {
+    return String(text || "").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s.indexOf("@") !== -1);
+  }
+
+  function vaultLookup() {
+    const map = new Map();
+    vaultEmails().forEach((em) => map.set(em.toLowerCase(), em));
+    return map;
+  }
+
+  function updateEmailHint() {
+    if (!els.emailHint) return;
+    const n = vaultEmails().length;
+    const lines = parseEmailLines(els.bulkEmails ? els.bulkEmails.value : "");
+    const lookup = vaultLookup();
+    const unknown = lines.filter((em) => !lookup.has(em.toLowerCase())).length;
+    let msg = "Tempel banyak email sekaligus. Urutan sama dengan daftar link / HP. Harus sudah diimpor di tab Impor.";
+    if (!n) msg = "Belum ada akun di tab Impor. Impor token dulu, baru tempel email di sini.";
+    else msg += " " + n + " akun siap di Impor.";
+    if (unknown) msg += " " + unknown + " email belum ada di Impor.";
+    els.emailHint.textContent = msg;
+  }
+
+  function applyBulkEmails() {
+    if (!els.bulkEmails) return 0;
+    const lines = parseEmailLines(els.bulkEmails.value);
+    const lookup = vaultLookup();
+    let n = 0;
+    sessions.forEach((s, i) => {
+      const raw = lines[i] || "";
+      if (!raw) return;
+      s.assignedEmail = lookup.get(raw.toLowerCase()) || raw;
+      n += 1;
+    });
+    try { localStorage.setItem(EMAILS_KEY, els.bulkEmails.value); } catch {}
+    saveAssigned();
+    updateEmailHint();
+    return n;
+  }
+
+  function fillBulkEmailsFromSessions() {
+    if (!els.bulkEmails) return;
+    const lines = sessions.map((s) => (s.assignedEmail || "").trim());
+    while (lines.length && !lines[lines.length - 1]) lines.pop();
+    const next = lines.join("\n");
+    if ((els.bulkEmails.value || "").trim() !== next) {
+      els.bulkEmails.value = next;
+      try { localStorage.setItem(EMAILS_KEY, els.bulkEmails.value); } catch {}
+    }
+    updateEmailHint();
+  }
+
+  function renderLinkRows() {
+    if (!els.linkRows) return;
+    if (!sessions.length) {
+      els.linkRows.innerHTML = "";
+      return;
+    }
+    els.linkRows.innerHTML = sessions.map((s, i) => {
+      const lab = escapeAttr(s.hpLabel || "");
+      const shown = s.source || s.token || "";
+      const err = s.status === "err" && s.statusText && /tidak dikenali/i.test(s.statusText);
+      return '<div class="link-row">' +
+        '<input class="hp-label" data-i="' + i + '" type="text" maxlength="24" placeholder="HP ' + (i + 1) + '" value="' + lab + '" spellcheck="false" autocomplete="off" aria-label="Nomor HP ' + (i + 1) + '">' +
+        '<div class="link-text" title="' + escapeAttr(shown) + '">' + (err ? escapeHtml(s.statusText) : escapeHtml(shown)) + "</div>" +
+        "</div>";
+    }).join("");
+  }
+
+  function syncRowsFromLinks() {
+    harvestPerText();
+    harvestAssign();
+    harvestLabels();
+    const items = parseLines(els.links.value, els.pin.value.trim());
+    const byToken = new Map();
+    for (const s of sessions) {
+      if (s.token && !byToken.has(s.token)) byToken.set(s.token, s);
+    }
+    const assign = assignedMap();
+    const labels = labelMap();
+    const used = new Set();
+    const next = [];
+    for (const it of items) {
+      const prev = it.token && byToken.get(it.token);
+      if (prev && !used.has(it.token)) {
+        prev.pin = it.pin || prev.pin;
+        prev.source = it.source || prev.source || it.token;
+        prev.kind = it.kind || prev.kind || "share";
+        if (!prev.assignedEmail && assign[it.token]) prev.assignedEmail = assign[it.token];
+        if (!prev.hpLabel && labels[it.token]) prev.hpLabel = labels[it.token];
+        used.add(it.token);
+        next.push(prev);
+      } else {
+        next.push({
+          token: it.token || "",
+          pin: it.pin || "",
+          kind: it.kind || "share",
+          label: it.token || "HP",
+          source: it.source || it.token || "",
+          hpLabel: (it.token && labels[it.token]) || "",
+          status: it.error ? "err" : "idle",
+          statusText: it.error || "Belum terhubung",
+          ws: null,
+          guestToken: null,
+          deviceId: null,
+          pending: null,
+          hbFails: 0,
+          assignedEmail: (it.token && assign[it.token]) || "",
+          lastOtp: "",
+          lastOtpMeta: "",
+          lastOtpErr: "",
+          otpNew: "",
+          otpNewAt: "",
+          otpNewAtFmt: "",
+          otpOld: "",
+          otpOldAt: "",
+          otpOldAtFmt: "",
+          otpStale: false,
+          perText: ""
+        });
+      }
+    }
+    for (const s of sessions) {
+      if (s.token && !used.has(s.token)) closeSession(s);
+    }
+    sessions.splice(0, sessions.length, ...next);
+    if (els.bulkEmails && (els.bulkEmails.value || "").trim()) applyBulkEmails();
+    renderLinkRows();
+    renderPhones(true);
+    if (typeof updateChromePreview === "function") updateChromePreview();
+    persistLinksAlways();
+  }
+
+  function shortLink(s) {
+    const src = String((s && (s.source || s.token)) || "");
+    const m = src.match(/\/(?:share\/device|devices)\/([^/?#]+)/i);
+    if (m) return m[1];
+    return shortLabel(s && s.label ? s.label : src);
+  }
+
+  function emailSelectHtml(s, i, emails) {
+    const cur = (s.assignedEmail || "").trim();
+    const opts = ['<option value="">Pilih email</option>'];
+    const seen = new Set();
+    emails.forEach((e) => {
+      seen.add(e.toLowerCase());
+      const sel = cur && cur.toLowerCase() === e.toLowerCase() ? " selected" : "";
+      opts.push("<option value=\"" + escapeAttr(e) + "\"" + sel + ">" + escapeHtml(e) + "</option>");
+    });
+    if (cur && !seen.has(cur.toLowerCase())) {
+      opts.push("<option value=\"" + escapeAttr(cur) + "\" selected>" + escapeHtml(cur) + "</option>");
+    }
+    return '<select class="email-assign" data-email-i="' + i + '">' + opts.join("") + "</select>";
+  }
+
+  function tableOtpOf(s) {
+    return String((s && (s.otpNew || s.lastOtp)) || "").trim();
+  }
+
+  function shortOtpTime(iso) {
+    if (!iso) return "";
+    if (window.SunOutlook && typeof SunOutlook.formatTimeShort === "function") return SunOutlook.formatTimeShort(iso) || "";
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleString("id-ID", { timeZone: "Asia/Bangkok", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    } catch (e) { return ""; }
+  }
+
+  function otpValueCellHtml(code, timeIso, timeFmt, kind, hasEmail, checked, folder) {
+    const cls = kind === "old" ? "otp-old" : "otp";
+    if (code) {
+      const when = timeFmt || shortOtpTime(timeIso);
+      const junk = folder === "junk" || folder === "junkemail";
+      return '<span class="' + cls + '">' + escapeHtml(code) + "</span>" +
+        (junk ? '<span class="otp-junk">Junk</span>' : "") +
+        (when ? '<span class="otp-time">' + escapeHtml(when) + "</span>" : "");
+    }
+    if (checked) return '<span class="otp-na">N/A</span>';
+    return '<span class="muted">' + (hasEmail ? "OTP belum dicek" : "—") + "</span>";
+  }
+
+  function otpNewCellHtml(s, hasEmail) {
+    const checked = !!(s && (s.lastOtpErr || s.otpNew || s.lastOtp || s.otpOld || s.otpChecked));
+    return otpValueCellHtml(s && (s.otpNew || s.lastOtp), s && s.otpNewAt, s && s.otpNewAtFmt, "new", hasEmail, checked, s && s.otpNewFolder);
+  }
+
+  function otpOldCellHtml(s, hasEmail) {
+    const checked = !!(s && (s.lastOtpErr || s.otpNew || s.lastOtp || s.otpOld || s.otpChecked));
+    return otpValueCellHtml(s && s.otpOld, s && s.otpOldAt, s && s.otpOldAtFmt, "old", hasEmail, checked, s && s.otpOldFolder);
+  }
+
+  function connBadgeHtml(s) {
+    let cls = "off";
+    let text = "Belum terhubung";
+    if (isLive(s)) {
+      cls = "on";
+      text = "Terhubung";
+    } else if (s && (s.connecting || s.status === "wait")) {
+      cls = "wait";
+      const raw = String(s.statusText || "");
+      const m = raw.match(/dalam (\d+)s/);
+      if (m) text = "Antri " + m[1] + "s";
+      else text = raw || "Menghubungkan…";
+    } else if (s && s.status === "err") {
+      cls = "err";
+      text = s.statusText || "Terputus";
+    }
+    return '<span class="conn-badge ' + cls + '" title="' + escapeAttr(text) + '">' + escapeHtml(text) + "</span>";
+  }
+
+  function hpCellInnerHtml(s, i) {
+    return escapeHtml(phoneName(s, i)) + connBadgeHtml(s) +
+      '<span class="sub" title="' + escapeAttr(s.source || s.token || "") + '">' + escapeHtml(shortLink(s)) + "</span>";
+  }
+
+  function statusCellHtml(s, cls, conn, hasEmail) {
+    if (s && s.rowBusy === "cek") return '<span class="st busy">Mengecek…</span>';
+    if (s && s.rowBusy === "type") return '<span class="st busy">Mengetik…</span>';
+    if (s && s.rowBusy === "tap") return '<span class="st busy">Mengklik…</span>';
+    if (s && s.otpStale && (s.otpNew || s.lastOtp)) return '<span class="st stale">OTP baru belum masuk</span>';
+    if (s && (s.otpNew || s.lastOtp)) return '<span class="st ready">READY</span>';
+    if (s && s.lastOtpErr) return '<span class="st wait">Inbox terbaca, OTP belum ketemu</span>';
+    return '<span class="st idle">' + (hasEmail ? "OTP belum dicek" : "—") + "</span>";
+  }
+
+  function setBulkProgress(text) {
+    if (els.bulkProgress) els.bulkProgress.textContent = text ? "  " + text : "";
+  }
+
+  function rowActionButtonsHtml(s, i) {
+    const live = isLive(s);
+    const hasEmail = !!(s.assignedEmail && s.assignedEmail.trim());
+    const hasOtp = !!tableOtpOf(s);
+    const queued = !live && /antri/i.test(String(s.statusText || ""));
+    const inflight = !!(s.connecting && !live && !queued);
+    const connLabel = inflight ? "Menghubungkan…" : (live ? "Hubung ulang" : "Hubungkan");
+    function btn(kind, cls, label, enabled, title) {
+      return '<button type="button" class="btn ' + cls + ' btn-xs" data-act="' + kind + '" data-i="' + i + '"' +
+        (enabled ? "" : " disabled") +
+        (title ? ' title="' + escapeAttr(title) + '"' : "") +
+        ">" + label + "</button>";
+    }
+    const emailTitle = !live ? "Hubungkan HP dulu" : (!hasEmail ? "Pilih email Outlook dulu" : "");
+    const otpTitle = !live ? "Hubungkan HP dulu" : (!hasEmail ? "Pilih email Outlook dulu" : (!hasOtp ? "Cek OTP dulu, atau klik untuk ambil dari inbox" : ""));
+    const cekTitle = !hasEmail ? "Pilih email Outlook dulu" : "";
+    return '<div class="acts">' +
+      btn("connect", "btn-gray", connLabel, !inflight, queued ? "Coba sambungkan sekarang" : "") +
+      btn("cek", "btn-gray", "Cek OTP", true, cekTitle) +
+      btn("email", "btn-green", "Ketik Email", live, emailTitle) +
+      btn("otp", "btn-green", "Ketik OTP", live, otpTitle) +
+      btn("otp-click", "btn-green", "Klik OTP", live, otpTitle) +
+      "</div>";
+  }
+
+  function connectActsKey(s) {
+    const live = isLive(s);
+    const queued = !live && /antri/i.test(String(s.statusText || ""));
+    const inflight = !!(s.connecting && !live && !queued);
+    return (live ? "1" : "0") + ":" + (inflight ? "1" : "0") + ":" + (queued ? "1" : "0") + ":" + (s.assignedEmail || "") + ":" + (tableOtpOf(s) || "");
+  }
+
+  function updateConnBadge(s) {
+    const i = sessions.indexOf(s);
+    if (i < 0 || !els.phones) return;
+    const row = els.phones.querySelector('tr[data-i="' + i + '"]');
+    if (!row) return;
+    const badge = row.querySelector(".conn-badge");
+    if (!badge) {
+      const hpTd = row.querySelector("td.hp");
+      if (hpTd) hpTd.innerHTML = hpCellInnerHtml(s, i);
+      return;
+    }
+    const tmp = document.createElement("div");
+    tmp.innerHTML = connBadgeHtml(s);
+    const n = tmp.firstElementChild;
+    if (n) {
+      badge.className = n.className;
+      badge.textContent = n.textContent;
+      badge.title = n.getAttribute("title") || "";
+    }
+  }
+
+  function paintRowStatus(s) {
+    const i = sessions.indexOf(s);
+    if (i < 0 || !els.phones) return;
+    const row = els.phones.querySelector('tr[data-i="' + i + '"]');
+    if (!row) return;
+    const hasEmail = !!(s.assignedEmail && s.assignedEmail.trim());
+    const cls = s.status === "ok" ? "ok" : s.status === "err" ? "err" : s.status === "wait" ? "wait" : "idle";
+    const conn = s.statusText || (s.status === "ok" ? "Terhubung" : s.status === "err" ? "Gagal" : "Belum terhubung");
+    const newTd = row.querySelector(".otp-new-cell");
+    const oldTd = row.querySelector(".otp-old-cell");
+    const stTd = row.querySelector(".st-cell");
+    if (newTd) newTd.innerHTML = otpNewCellHtml(s, hasEmail);
+    if (oldTd) oldTd.innerHTML = otpOldCellHtml(s, hasEmail);
+    if (stTd) stTd.innerHTML = statusCellHtml(s, cls, conn, hasEmail);
+    updateConnBadge(s);
+    const nextKey = connectActsKey(s);
+    if (row.getAttribute("data-acts") !== nextKey) {
+      const acts = row.querySelector(".acts");
+      if (acts) acts.outerHTML = rowActionButtonsHtml(s, i);
+      row.setAttribute("data-acts", nextKey);
+    }
+    updateCounts();
+    if (typeof refreshLiveButtons === "function") refreshLiveButtons();
+  }
+
+  async function mapPool(items, limit, fn) {
+    if (!items.length) return;
+    let next = 0;
+    const n = Math.max(1, Math.min(limit || 5, items.length));
+    await Promise.all(Array.from({ length: n }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        await fn(items[i], i);
+      }
+    }));
+  }
+
+  function updateCounts() {
+    if (!els.countsLine) return;
+    const n = sessions.length;
+    const em = sessions.filter((s) => (s.assignedEmail || "").trim()).length;
+    const otp = sessions.filter((s) => (s.otpNew || s.lastOtp)).length;
+    const stale = sessions.filter((s) => s.otpStale && (s.otpNew || s.lastOtp)).length;
+    els.countsLine.textContent = "HP: " + n + " · Email: " + em + " · OTP siap: " + otp + (stale ? " · OTP baru belum: " + stale : "");
+  }
+
+  function selectedIndexes() {
+    const checked = [];
+    if (els.phones) {
+      els.phones.querySelectorAll(".hp-check").forEach((box) => {
+        if (box.checked) checked.push(parseInt(box.getAttribute("data-i"), 10));
+      });
+    }
+    return checked;
+  }
+
+  function renderPhones(skipHarvest) {
+    if (!skipHarvest) {
+      harvestPerText();
+      harvestAssign();
+    }
+    const emails = vaultEmails();
+    const selected = new Set(sessions.map((s, i) => s.rowChecked ? i : null).filter((i) => i != null));
+    if (!skipHarvest) {
+      selectedIndexes().forEach((i) => selected.add(i));
+    } else {
+      sessions.forEach((s, i) => { if (s.rowChecked) selected.add(i); });
+    }
+    if (!sessions.length) {
+      if (els.phones) els.phones.innerHTML = "";
+      if (els.phonesEmpty) els.phonesEmpty.style.display = "";
+      if (els.perTexts) els.perTexts.innerHTML = "";
+      updateCounts();
+      updateEmailHint();
+      return;
+    }
+    if (els.phonesEmpty) els.phonesEmpty.style.display = "none";
+    els.phones.innerHTML = sessions.map((s, i) => {
+      const cls = s.status === "ok" ? "ok" : s.status === "err" ? "err" : s.status === "wait" ? "wait" : "idle";
+      const conn = s.statusText || (s.status === "ok" ? "Terhubung" : s.status === "err" ? "Gagal" : "Belum terhubung");
+      const hasEmail = !!(s.assignedEmail && s.assignedEmail.trim());
+      const on = selected.has(i) ? " checked" : "";
+      const otpNewShow = otpNewCellHtml(s, hasEmail);
+      const otpOldShow = otpOldCellHtml(s, hasEmail);
+      const stShow = statusCellHtml(s, cls, conn, hasEmail);
+      const acts = rowActionButtonsHtml(s, i);
+      return "<tr data-i=\"" + i + "\" data-acts=\"" + connectActsKey(s) + "\">" +
+        "<td><input type=\"checkbox\" class=\"hp-check\" data-i=\"" + i + "\"" + on + " aria-label=\"Pilih " + escapeAttr(phoneName(s, i)) + "\"></td>" +
+        "<td class=\"hp\">" + hpCellInnerHtml(s, i) + "</td>" +
+        "<td>" + emailSelectHtml(s, i, emails) + "</td>" +
+        "<td class=\"otp-cell otp-new-cell\">" + otpNewShow + "</td>" +
+        "<td class=\"otp-cell otp-old-cell\">" + otpOldShow + "</td>" +
+        "<td class=\"st-cell\">" + stShow + "</td>" +
+        "<td>" + acts + "</td>" +
+        "</tr>";
+    }).join("");
+    if (els.perTexts) {
+      els.perTexts.innerHTML = sessions.map((s, i) =>
+        '<input class="per-text" data-i="' + i + '" type="text" value="' + escapeAttr(s.perText || "") + '">'
+      ).join("");
+    }
+    if (els.chkAll) {
+      const boxes = els.phones.querySelectorAll(".hp-check");
+      els.chkAll.checked = boxes.length > 0 && Array.from(boxes).every((b) => b.checked);
+    }
+    updateCounts();
+    updateEmailHint();
+    if (typeof refreshLiveButtons === "function") refreshLiveButtons();
+  }
+
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function escapeAttr(s) {
+    return escapeHtml(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function appendOut(html) {
+    const ph = els.out.querySelector(".pholder");
+    if (ph) els.out.innerHTML = "";
+    const div = document.createElement("div");
+    div.innerHTML = html;
+    els.out.appendChild(div);
+    els.out.scrollTop = els.out.scrollHeight;
+  }
+
+
+  function persistLinksAlways() {
+    if (!els.links) return;
+    try { localStorage.setItem(LINKS_KEY_ALWAYS, els.links.value || ""); } catch {}
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data && data.remember) {
+        els.ingat.checked = true;
+        if (typeof data.links === "string") els.links.value = data.links;
+        if (typeof data.pin === "string") els.pin.value = data.pin;
+      }
+    } catch {}
+    try {
+      if (els.links && !(els.links.value || "").trim()) {
+        const always = localStorage.getItem(LINKS_KEY_ALWAYS);
+        if (always != null && String(always).trim()) els.links.value = always;
+      }
+    } catch {}
+    try {
+      const emails = localStorage.getItem(EMAILS_KEY);
+      if (emails != null && els.bulkEmails && !els.bulkEmails.value) els.bulkEmails.value = emails;
+    } catch {}
+  }
+
+  function saveStore() {
+    try {
+      if (els.ingat.checked) {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          remember: true,
+          links: els.links.value,
+          pin: els.pin.value
+        }));
+      } else {
+        localStorage.removeItem(STORE_KEY);
+      }
+    } catch {}
+    saveAssigned();
+    saveLabels();
+    persistLinksAlways();
+    try {
+      if (els.bulkEmails) localStorage.setItem(EMAILS_KEY, els.bulkEmails.value || "");
+    } catch {}
+  }
+
+  function loadSyncKey() {}
+  function saveSyncKey() {}
+  function startSyncPoll() {}
+  function stopSyncPoll() {}
+
+  function buildWsUrl(streamUrl, sessionId, streamToken) {
+    const mid = streamUrl.includes("?") ? "&" : "?";
+    const withQuality = streamUrl + mid + "maxFps=30&videoBitRate=0.5&maxSize=480";
+    const join = withQuality.includes("?") ? "&" : "?";
+    const id = crypto.randomUUID();
+    return withQuality + join + "id=" + encodeURIComponent(id) +
+      "&session_id=" + encodeURIComponent(sessionId || "") +
+      "&token=" + encodeURIComponent(streamToken);
+  }
+
+  function openWs(url, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(url);
+      ws.binaryType = "arraybuffer";
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        try { ws.close(); } catch {}
+        reject(new Error("Koneksi WebSocket timeout"));
+      }, timeoutMs);
+      ws.addEventListener("open", () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(ws);
+      }, { once: true });
+      ws.addEventListener("error", () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(new Error("WebSocket ditolak atau gagal"));
+      }, { once: true });
+    });
+  }
+
+  function closeSession(s) {
+    if (s.pingTimer) { clearInterval(s.pingTimer); s.pingTimer = null; }
+    if (s.hbTimer) { clearInterval(s.hbTimer); s.hbTimer = null; }
+    if (s.ws) {
+      try { s.ws.close(); } catch {}
+      s.ws = null;
+    }
+    s.guestToken = null;
+    s.streamToken = null;
+    s.deviceId = null;
+    s.screenW = null;
+    s.screenH = null;
+    s.streamReady = false;
+    s.streamPreviewW = null;
+    s.streamPreviewH = null;
+    s.pending = null;
+    s.codec = null;
+  }
+
+  function attachSocket(s, ws) {
+    s.ws = ws;
+    const codec = s.codec || (s.codec = makeCodec());
+    ws.addEventListener("message", (ev) => {
+      try {
+        const msg = codec.unpackr.unpack(ev.data);
+        if (!msg) return;
+        if (msg.media === "stream" && msg.status === "streaming") s.streamReady = true;
+        if (msg.media === "video_metadata" && msg.packet) {
+          const pw = Number(msg.packet.width || msg.packet.displayWidth);
+          const ph = Number(msg.packet.height || msg.packet.displayHeight);
+          if (pw > 0 && ph > 0) {
+            s.streamPreviewW = pw;
+            s.streamPreviewH = ph;
+          }
+          s.streamReady = true;
+        }
+        if (msg.media === "pong" || msg.media === "video" || msg.media === "iceServers" || msg.media === "stream" || msg.media === "video_metadata") return;
+        if (msg.media === "shellCommand") {
+          if (s.pending) {
+            const pend = s.pending;
+            s.pending = null;
+            pend.resolve({
+              status: msg.status,
+              output: msg.output,
+              message: msg.message
+            });
+          }
+        }
+      } catch {}
+    });
+    ws.addEventListener("close", () => {
+      if (s.ws === ws) {
+        s.ws = null;
+        if (s.status === "ok") {
+          s.status = "err";
+          s.statusText = "Terputus";
+          renderPhones();
+          setBusy(false);
+        }
+        if (s.pending) {
+          const pend = s.pending;
+          s.pending = null;
+          pend.reject(new Error("Koneksi terputus"));
+        }
+      }
+    });
+    s.pingTimer = setInterval(() => {
+      if (s.ws && s.ws.readyState === WebSocket.OPEN) {
+        try { s.ws.send(codec.packr.pack({ cmd: "ping", t: Date.now() })); } catch {}
+      }
+    }, PING_MS);
+    try { s.ws.send(codec.packr.pack({ cmd: "ping", t: Date.now() })); } catch {}
+    s.hbTimer = setInterval(async () => {
+      if (!s.guestToken) return;
+      try {
+        const hb = await api("POST", "/v1/phone-shares/heartbeat", { token: s.guestToken, body: {} });
+        if (hb.status >= 400) throw new Error("heartbeat " + hb.status);
+      } catch {
+        s.hbFails = (s.hbFails || 0) + 1;
+        if (s.hbFails >= 3) {
+          closeSession(s);
+          s.status = "err";
+          s.statusText = "Sesi berakhir";
+          renderPhones();
+          setBusy(false);
+        }
+        return;
+      }
+      s.hbFails = 0;
+    }, HEARTBEAT_MS);
+  }
+
+  function sendShell(s, command) {
+    return new Promise((resolve, reject) => {
+      if (!s.ws || s.ws.readyState !== WebSocket.OPEN) {
+        reject(new Error("Tidak terhubung"));
+        return;
+      }
+      if (s.pending) {
+        reject(new Error("Masih menunggu hasil sebelumnya"));
+        return;
+      }
+      const timer = setTimeout(() => {
+        if (s.pending && s.pending.timer === timer) {
+          s.pending = null;
+          reject(new Error("Tidak ada jawaban (timeout)"));
+        }
+      }, SHELL_TIMEOUT);
+      s.pending = {
+        timer,
+        resolve: (v) => { clearTimeout(timer); resolve(v); },
+        reject: (e) => { clearTimeout(timer); reject(e); }
+      };
+      const payload = { cmd: "shellCommand", payload: { command } };
+      if (s.deviceId) payload.deviceIds = [s.deviceId];
+      try {
+        const packr = (s.codec || (s.codec = makeCodec())).packr;
+        s.ws.send(packr.pack(payload));
+      } catch (e) {
+        s.pending = null;
+        clearTimeout(timer);
+        reject(e);
+      }
+    });
+  }
+
+  async function requestWithRetry(s, label, fn, opts) {
+    const deadline = Date.now() + ((opts && opts.maxMs) || 20 * 60 * 1000);
+    let lastRes = null;
+    let timeoutTries = 0;
+    while (!s.stopConnect && Date.now() < deadline) {
+      s.status = "wait";
+      s.statusText = timeoutTries ? (label + " (coba lagi…)") : label;
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      try {
+        const res = await fn();
+        lastRes = res;
+        if (isThrottleRes(res)) {
+          if (opts && typeof opts.onThrottle === "function") opts.onThrottle(res);
+          if (!(await countdownRow(s, Date.now() + throttleWaitMs(res)))) break;
+          continue;
+        }
+        if (res && res.timeout) {
+          if (timeoutTries < 2) {
+            timeoutTries += 1;
+            continue;
+          }
+          return res;
+        }
+        return res;
+      } catch (e) {
+        if (isThrottleRes(null, e)) {
+          if (opts && typeof opts.onThrottle === "function") opts.onThrottle(null);
+          if (!(await countdownRow(s, Date.now() + VALIDATE_RETRY_MS))) break;
+          continue;
+        }
+        throw e;
+      }
+    }
+    if (lastRes && isThrottleRes(lastRes)) {
+      return { status: 0, json: { message: "Masih dibatasi, klik Hubungkan lagi" }, timeout: false, deferred: true };
+    }
+    return lastRes;
+  }
+
+  async function validatePin(s) {
+    const cached = cachedSession(s.token);
+    if (cached && cached.guestToken) {
+      return { status: 200, json: { success: true, data: { guestToken: cached.guestToken, permission: cached.permission || "control" } }, fromCache: true };
+    }
+    if (!s.pin || s.pin.length < 4) {
+      return { status: 400, json: { success: false, message: "PIN kurang dari 4 angka" } };
+    }
+    const deadline = Date.now() + 3 * 60 * 1000;
+    let lastRes = null;
+    let timeoutTries = 0;
+    let throttleTries = 0;
+    while (!s.stopConnect && Date.now() < deadline) {
+      if (!(await acquireValidateSlot(s))) {
+        return { status: 0, json: { message: "Dibatalkan" }, cancelled: true };
+      }
+      s.status = "wait";
+      s.statusText = "Memeriksa PIN…";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      updateConnectProgress();
+      const res = await api("POST", "/v1/phone-shares/" + s.token + "/validate", { body: { pin: s.pin }, timeoutMs: CONNECT_TIMEOUT_MS });
+      lastRes = res;
+      if (isThrottleRes(res)) {
+        noteValidateThrottle(res);
+        throttleTries += 1;
+        if (throttleTries >= 4) {
+          return { status: 0, json: { message: "Masih dibatasi GemPhoneFarm. Klik Hubungkan untuk coba lagi." }, deferred: true };
+        }
+        if (!(await countdownRow(s, Date.now() + throttleWaitMs(res)))) {
+          return { status: 0, json: { message: "Dibatalkan" }, cancelled: true };
+        }
+        continue;
+      }
+      if (res && res.timeout) {
+        if (timeoutTries < 2) {
+          timeoutTries += 1;
+          continue;
+        }
+        return res;
+      }
+      return res;
+    }
+    if (s.stopConnect) return { status: 0, json: { message: "Dibatalkan" }, cancelled: true };
+    if (lastRes && isThrottleRes(lastRes)) {
+      return { status: 0, json: { message: "Masih dibatasi, klik Hubungkan lagi" }, deferred: true };
+    }
+    return lastRes;
+  }
+
+  async function connectOne(s, opts) {
+    const force = !!(opts && opts.force);
+    const cacheOnly = !!(opts && opts.cacheOnly);
+    if (!s) return;
+    if (s.kind === "view") {
+      s.status = "err";
+      s.statusText = "Link /view — buka lewat Susun di Chrome, bukan Hubungkan";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      return;
+    }
+    if (!force && isLive(s)) return;
+    if (s.connecting) {
+      if (opts && (opts.manual || opts.prefer)) s.preferNow = true;
+      return;
+    }
+    if (cacheOnly && !cachedSession(s.token)) return;
+    s.connecting = true;
+    s.stopConnect = false;
+    s.preferNow = false;
+    s.status = "wait";
+    s.statusText = (cacheOnly || cachedSession(s.token)) ? "Menyambung ulang…" : "Memeriksa PIN…";
+    if (typeof paintRowStatus === "function") paintRowStatus(s);
+    else renderPhones(true);
+    try {
+    if (force) closeSession(s);
+    if (!s.pin || s.pin.length < 4) {
+      const cached = cachedSession(s.token);
+      if (!cached) {
+        s.status = "err";
+        s.statusText = "PIN kurang dari 4 angka";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+    }
+    let usedCache = false;
+    let v = await validatePin(s);
+    usedCache = !!(v && v.fromCache);
+    let vData = v && v.json && v.json.data;
+    if (usedCache && vData && vData.guestToken) {
+      s.guestToken = vData.guestToken;
+    } else if (!(v && v.status === 200 && v.json && v.json.success && vData && vData.guestToken)) {
+      if (s.stopConnect || (v && (v.cancelled || v.deferred)) || isThrottleRes(v)) {
+        s.status = "wait";
+        s.statusText = (v && v.deferred) ? "Antri, klik Hubungkan lagi" : (s.stopConnect || (v && v.cancelled) ? "Belum terhubung" : "Antri, klik Hubungkan lagi");
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      if (isPinRejected(v) && !isThrottleRes(v)) {
+        s.status = "err";
+        const msg = flattenApiMsg(v && v.json) || ("PIN ditolak (" + ((v && v.status) || "?") + ")");
+        s.statusText = typeof msg === "string" ? msg : "PIN ditolak";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      s.status = "err";
+      const msg = flattenApiMsg(v && v.json) || (v && v.timeout ? "Timeout memeriksa PIN" : "Gagal memeriksa PIN");
+      s.statusText = typeof msg === "string" ? msg : "Gagal memeriksa PIN";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      return;
+    }
+    if (vData.permission && vData.permission !== "control") {
+      s.status = "err";
+      s.statusText = "View Only — butuh Full Control";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      return;
+    }
+    s.guestToken = vData.guestToken;
+    rememberSession(s.token, vData.guestToken, vData.permission || "control");
+    s.statusText = "Membuka stream…";
+    if (typeof paintRowStatus === "function") paintRowStatus(s);
+    else renderPhones(true);
+    let st = await requestWithRetry(s, "Membuka stream…", () =>
+      api("POST", "/v1/phone-shares/start-stream", { token: s.guestToken, body: {}, timeoutMs: CONNECT_TIMEOUT_MS })
+    );
+    let data = st && st.json && st.json.data;
+    if (!(st && st.status === 200 && data && data.stream_url && data.token) && usedCache) {
+      dropCachedSession(s.token);
+      s.guestToken = null;
+      usedCache = false;
+      if (cacheOnly) {
+        s.status = "idle";
+        s.statusText = "Sesi lama, klik Hubungkan";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      s.statusText = "Sesi lama, memeriksa PIN lagi…";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      v = await validatePin(s);
+      vData = v && v.json && v.json.data;
+      if (!(v && v.status === 200 && v.json && v.json.success && vData && vData.guestToken)) {
+        if (s.stopConnect || (v && (v.cancelled || v.deferred)) || isThrottleRes(v)) {
+          s.status = "wait";
+          s.statusText = (s.stopConnect || (v && v.cancelled)) ? "Belum terhubung" : "Antri, klik Hubungkan lagi";
+          if (typeof paintRowStatus === "function") paintRowStatus(s);
+          else renderPhones(true);
+          return;
+        }
+        s.status = "err";
+        s.statusText = flattenApiMsg(v && v.json) || "Gagal memeriksa PIN";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      if (vData.permission && vData.permission !== "control") {
+        s.status = "err";
+        s.statusText = "View Only — butuh Full Control";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      s.guestToken = vData.guestToken;
+      rememberSession(s.token, vData.guestToken, vData.permission || "control");
+      st = await requestWithRetry(s, "Membuka stream…", () =>
+        api("POST", "/v1/phone-shares/start-stream", { token: s.guestToken, body: {}, timeoutMs: CONNECT_TIMEOUT_MS })
+      );
+      data = st && st.json && st.json.data;
+    }
+    if (!(st && st.status === 200 && data && data.stream_url && data.token)) {
+      if (s.stopConnect || (st && st.deferred) || isThrottleRes(st)) {
+        s.status = "wait";
+        s.statusText = s.stopConnect ? "Belum terhubung" : "Antri, klik Hubungkan lagi";
+        if (typeof paintRowStatus === "function") paintRowStatus(s);
+        else renderPhones(true);
+        return;
+      }
+      s.status = "err";
+      let msg = flattenApiMsg(st && st.json) || (st && st.timeout ? "Timeout membuka stream" : "Gagal membuka stream");
+      if (typeof msg !== "string") msg = "Gagal membuka stream";
+      s.statusText = msg;
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      return;
+    }
+    const streamPay = jwtPayload(data.token);
+    s.deviceId = streamPay.device_id || streamPay.deviceId || "";
+    if (!s.deviceId) {
+      const g = jwtPayload(s.guestToken);
+      s.deviceId = g.device_id || "";
+    }
+    s.statusText = "Menghubungkan…";
+    if (typeof paintRowStatus === "function") paintRowStatus(s);
+    else renderPhones(true);
+    const url = buildWsUrl(data.stream_url, data.session_id || "", data.token);
+    let ws;
+    try {
+      ws = await openWs(url, 10000);
+    } catch (e) {
+      s.status = "err";
+      s.statusText = e.message || "WebSocket gagal";
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+      else renderPhones(true);
+      return;
+    }
+    s.codec = makeCodec();
+    attachSocket(s, ws);
+    try { await api("POST", "/v1/phone-shares/heartbeat", { token: s.guestToken, body: {}, timeoutMs: 8000 }); } catch {}
+    s.status = "ok";
+    s.statusText = "Terhubung";
+    if (typeof paintRowStatus === "function") paintRowStatus(s);
+    else renderPhones(true);
+    detectDeviceSize(s).catch(() => {});
+    } finally {
+      s.connecting = false;
+      if (typeof paintRowStatus === "function") paintRowStatus(s);
+    }
+  }
+
+  async function reconnectCachedOnLoad() {
+    const targets = sessions.filter((s) => needsConnect(s) && s.kind !== "view" && cachedSession(s.token));
+    if (!targets.length) return;
+    setBusy(true);
+    if (typeof setBulkProgress === "function") {
+      setBulkProgress("Menyambung ulang " + targets.length + " HP dari sesi tersimpan…");
+    }
+    try {
+      await Promise.all(targets.map(async (s) => {
+        try {
+          await connectOne(s, { cacheOnly: true });
+        } catch (e) {
+          s.status = "idle";
+          s.statusText = e.message || "Sesi lama, klik Hubungkan";
+          if (typeof paintRowStatus === "function") paintRowStatus(s);
+        }
+      }));
+    } finally {
+      if (typeof setBulkProgress === "function") setTimeout(function () { setBulkProgress(""); }, 2500);
+      renderPhones(true);
+      setBusy(false);
+    }
+  }
+
+  async function connectAll() {
+    saveStore();
+    syncRowsFromLinks();
+    if (!sessions.length) {
+      renderPhones(true);
+      return;
+    }
+    for (const s of sessions) {
+      if (s.connecting && !isLive(s)) s.preferNow = true;
+    }
+    const targets = gatherConnectTargets();
+    const skippedLive = sessions.filter(isLive).length;
+    for (const s of sessions) {
+      if (s.kind === "view" && !isLive(s)) {
+        s.statusText = "Link /view — buka lewat Susun di Chrome, bukan Hubungkan";
+      }
+    }
+    if (!targets.length) {
+      renderPhones(true);
+      if (typeof setBulkProgress === "function") {
+        setBulkProgress(skippedLive ? "Semua sudah terhubung" : "Tidak ada HP yang perlu dihubungkan");
+        setTimeout(function () { setBulkProgress(""); }, 2000);
+      }
+      return;
+    }
+    const cached = targets.filter((s) => cachedSession(s.token));
+    const fresh = targets.filter((s) => !cachedSession(s.token));
+    setBusy(true);
+    try {
+      renderPhones(true);
+      const total = targets.length;
+      connectBatch = { total: total, targets: targets };
+      if (typeof setBulkProgress === "function") {
+        setBulkProgress("Terhubung 0/" + total + (cached.length ? " · " + cached.length + " dari sesi tersimpan" : "") + (skippedLive ? " · lewati " + skippedLive + " yang sudah terhubung" : ""));
+      }
+      async function runOne(s, cacheOnly) {
+        try {
+          await connectOne(s, cacheOnly ? { cacheOnly: true } : {});
+        } catch (e) {
+          if (isThrottleRes(null, e) || /ThrottlerException|Too Many Requests/i.test(String(e && e.message || ""))) {
+            s.status = "wait";
+            s.statusText = "Antri, klik Hubungkan lagi";
+          } else {
+            s.status = "err";
+            s.statusText = e.message || "Gagal";
+          }
+          if (typeof paintRowStatus === "function") paintRowStatus(s);
+        } finally {
+          updateConnectProgress();
+        }
+      }
+      if (cached.length) await Promise.all(cached.map((s) => runOne(s, true)));
+      if (fresh.length) await Promise.all(fresh.map((s) => runOne(s, false)));
+    } finally {
+      updateConnectProgress();
+      connectBatch = null;
+      if (typeof setBulkProgress === "function") setTimeout(function () { setBulkProgress(""); }, 2500);
+      renderPhones(true);
+      setBusy(false);
+    }
+  }
+
+  function disconnectAll() {
+    for (const s of sessions) s.stopConnect = true;
+    for (const s of sessions) closeSession(s);
+    for (const s of sessions) {
+      s.status = "idle";
+      s.statusText = "Belum terhubung";
+      s.ws = null;
+      s.guestToken = null;
+      s.deviceId = null;
+      s.pending = null;
+    }
+    renderPhones(true);
+    setBusy(false);
+  }
+
+  const SET_CLIPBOARD = 9;
+
+  function sendText(s, text) {
+    if (!s.ws || s.ws.readyState !== WebSocket.OPEN) {
+      throw new Error("Tidak terhubung");
+    }
+    const payload = {
+      cmd: "clipboardPaste",
+      payload: {
+        type: SET_CLIPBOARD,
+        sequence: BigInt("12345"),
+        paste: true,
+        length: text.length,
+        content: text
+      }
+    };
+    if (s.deviceId) payload.deviceIds = [s.deviceId];
+    const packr = (s.codec || (s.codec = makeCodec())).packr;
+    s.ws.send(packr.pack(payload));
+  }
+
+  const TAP_KEY = "sunoutlook-grup-otp-tap-v1";
+  const TOUCH_DOWN = 0;
+  const TOUCH_UP = 1;
+  const TOUCH_INJECT = 2;
+  const TOUCH_FINGER = BigInt("-2");
+  const TAP_HOLD_MS = 40;
+
+  const TAP_REF_W = 1080;
+  const TAP_REF_H = 2640;
+  const BUILTIN_TAP_COORDS = {
+    "1": { x: 184, y: 1662 },
+    "2": { x: 540, y: 1672 },
+    "3": { x: 908, y: 1667 },
+    "4": { x: 176, y: 1808 },
+    "5": { x: 540, y: 1813 },
+    "6": { x: 903, y: 1808 },
+    "7": { x: 176, y: 1943 },
+    "8": { x: 540, y: 1955 },
+    "9": { x: 903, y: 1958 },
+    "0": { x: 540, y: 2099 }
+  };
+
+  function builtinTapCoords() {
+    const out = {};
+    for (const d of "0123456789") out[d] = { x: BUILTIN_TAP_COORDS[d].x, y: BUILTIN_TAP_COORDS[d].y };
+    return out;
+  }
+
+  function defaultTapCfg() {
+    return { coords: builtinTapCoords(), confirm: null, delay: 120, screenW: TAP_REF_W, screenH: TAP_REF_H, mode: "type" };
+  }
+
+  function savedCoordsAreEmpty(coords) {
+    if (!coords || typeof coords !== "object") return true;
+    for (const d of "0123456789") {
+      const pt = coords[d];
+      if (pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y))) return false;
+    }
+    return true;
+  }
+
+  function loadTapCfg() {
+    const cfg = defaultTapCfg();
+    try {
+      const raw = JSON.parse(localStorage.getItem(TAP_KEY) || "null");
+      if (!raw || typeof raw !== "object") return cfg;
+      if (!savedCoordsAreEmpty(raw.coords)) {
+        const next = {};
+        for (const d of "0123456789") {
+          const pt = raw.coords[d];
+          if (pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y))) {
+            next[d] = { x: Number(pt.x), y: Number(pt.y) };
+          } else {
+            next[d] = { x: BUILTIN_TAP_COORDS[d].x, y: BUILTIN_TAP_COORDS[d].y };
+          }
+        }
+        cfg.coords = next;
+      }
+      if (raw.confirm && Number.isFinite(Number(raw.confirm.x)) && Number.isFinite(Number(raw.confirm.y))) {
+        cfg.confirm = { x: Number(raw.confirm.x), y: Number(raw.confirm.y) };
+      }
+      const delay = parseInt(raw.delay, 10);
+      if (Number.isFinite(delay) && delay !== 300) cfg.delay = Math.max(40, Math.min(3000, delay));
+      const sw = parseInt(raw.screenW, 10);
+      const sh = parseInt(raw.screenH, 10);
+      const staleDefault = (sw === 1080 && (sh === 1920 || sh === 2400));
+      const hadCustomSize = Number.isFinite(sw) && Number.isFinite(sh) && sw > 0 && sh > 0 && !staleDefault;
+      if (hadCustomSize) {
+        cfg.screenW = sw;
+        cfg.screenH = sh;
+      }
+      if (raw.mode === "tap" || raw.mode === "type") cfg.mode = raw.mode;
+    } catch {}
+    return cfg;
+  }
+
+  function saveTapCfg(cfg) {
+    try { localStorage.setItem(TAP_KEY, JSON.stringify(cfg)); } catch {}
+  }
+
+  function coordVal(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const n = parseInt(String(el.value || "").trim(), 10);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function readTapFromForm() {
+    const cfg = defaultTapCfg();
+    for (const d of "0123456789") {
+      const x = coordVal("tapX" + d);
+      const y = coordVal("tapY" + d);
+      if (x != null && y != null) cfg.coords[d] = { x, y };
+    }
+    const cx = coordVal("tapXConfirm");
+    const cy = coordVal("tapYConfirm");
+    if (cx != null && cy != null) cfg.confirm = { x: cx, y: cy };
+    const delay = parseInt((els.tapDelay && els.tapDelay.value) || "120", 10);
+    if (Number.isFinite(delay)) cfg.delay = Math.max(40, Math.min(3000, delay));
+    const sw = parseInt((els.tapScreenW && els.tapScreenW.value) || String(TAP_REF_W), 10);
+    const sh = parseInt((els.tapScreenH && els.tapScreenH.value) || String(TAP_REF_H), 10);
+    if (Number.isFinite(sw) && sw > 0) cfg.screenW = sw;
+    if (Number.isFinite(sh) && sh > 0) cfg.screenH = sh;
+    cfg.mode = (els.otpModeTap && els.otpModeTap.checked) ? "tap" : "type";
+    return cfg;
+  }
+
+  function persistTapForm() {
+    saveTapCfg(readTapFromForm());
+    syncOtpModeUi();
+  }
+
+  function fillTapForm(cfg) {
+    if (!els.tapCoordGrid) return;
+    const keys = "0123456789".split("").concat(["confirm"]);
+    els.tapCoordGrid.innerHTML = keys.map((key) => {
+      const label = key === "confirm" ? "Confirm" : "Angka " + key;
+      const id = key === "confirm" ? "Confirm" : key;
+      const pt = key === "confirm" ? cfg.confirm : cfg.coords[key];
+      const x = pt && pt.x != null ? String(pt.x) : "";
+      const y = pt && pt.y != null ? String(pt.y) : "";
+      return '<div class="coord-row"><span>' + label + '</span>' +
+        '<input id="tapX' + id + '" type="number" inputmode="numeric" placeholder="X" value="' + escapeAttr(x) + '">' +
+        '<input id="tapY' + id + '" type="number" inputmode="numeric" placeholder="Y" value="' + escapeAttr(y) + '">' +
+        "</div>";
+    }).join("");
+    if (els.tapDelay) els.tapDelay.value = String(cfg.delay);
+    if (els.tapScreenW) els.tapScreenW.value = String(cfg.screenW);
+    if (els.tapScreenH) els.tapScreenH.value = String(cfg.screenH);
+    if (els.otpModeTap && els.otpModeType) {
+      els.otpModeTap.checked = cfg.mode === "tap";
+      els.otpModeType.checked = cfg.mode !== "tap";
+    }
+    syncOtpModeUi();
+  }
+
+  function syncOtpModeUi() {
+    if (els.otpTapPanel && els.otpModeTap) {
+      if (els.otpModeTap.checked) els.otpTapPanel.open = true;
+    }
+  }
+
+  function parseBulkCoords(text) {
+    const found = { coords: {}, confirm: null, n: 0, errors: [] };
+    String(text || "").split(/\r?\n/).forEach((raw, idx) => {
+      const line = raw.trim();
+      if (!line || line.startsWith("#")) return;
+      const m = line.match(/^(confirm|konfirmasi|ok|c)\s*[=:,\s]\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*$/i) ||
+        line.match(/^([0-9])\s*[=:,\s]\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*$/i);
+      if (!m) {
+        found.errors.push("Baris " + (idx + 1) + " tidak dikenali");
+        return;
+      }
+      const x = parseInt(m[2], 10);
+      const y = parseInt(m[3], 10);
+      const key = m[1].toLowerCase();
+      if (key === "confirm" || key === "konfirmasi" || key === "ok" || key === "c") {
+        found.confirm = { x, y };
+      } else {
+        found.coords[key] = { x, y };
+      }
+      found.n += 1;
+    });
+    return found;
+  }
+
+  function applyTapBulk() {
+    const parsed = parseBulkCoords(els.tapBulk && els.tapBulk.value);
+    if (!parsed.n) {
+      appendOut('<span class="err">Tempel koordinat dulu, misalnya 1=100,200</span>');
+      return;
+    }
+    const cfg = readTapFromForm();
+    Object.assign(cfg.coords, parsed.coords);
+    if (parsed.confirm) cfg.confirm = parsed.confirm;
+    fillTapForm(cfg);
+    saveTapCfg(cfg);
+    const msg = parsed.n + " koordinat dipasang" + (parsed.errors.length ? " (" + parsed.errors.length + " baris dilewati)" : "");
+    appendOut('<span class="stamp">' + escapeHtml(msg) + "</span>");
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function sendTouch(s, action, pressure, x, y, sw, sh) {
+    if (!s.ws || s.ws.readyState !== WebSocket.OPEN) {
+      throw new Error("Tidak terhubung");
+    }
+    const payload = {
+      cmd: "injectTouch",
+      payload: {
+        type: TOUCH_INJECT,
+        action,
+        pointerId: TOUCH_FINGER,
+        screenWidth: sw,
+        screenHeight: sh,
+        pointerX: x,
+        pointerY: y,
+        pressure,
+        actionButton: 0,
+        buttons: 0
+      }
+    };
+    if (s.deviceId) payload.deviceIds = [s.deviceId];
+    const packr = (s.codec || (s.codec = makeCodec())).packr;
+    s.ws.send(packr.pack(payload));
+  }
+
+  async function sendTap(s, x, y, sw, sh) {
+    sendTouch(s, TOUCH_DOWN, 1, x, y, sw, sh);
+    await sleep(TAP_HOLD_MS);
+    sendTouch(s, TOUCH_UP, 0, x, y, sw, sh);
+  }
+
+  function missingTapDigits(cfg, digits) {
+    const miss = [];
+    for (const ch of digits) {
+      const pt = cfg.coords[ch];
+      if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) miss.push(ch);
+    }
+    return miss;
+  }
+
+  function parseWmSize(output) {
+    const text = String(output || "");
+    const over = text.match(/Override size:\s*(\d+)\s*x\s*(\d+)/i);
+    if (over) {
+      const w = parseInt(over[1], 10);
+      const h = parseInt(over[2], 10);
+      if (w > 0 && h > 0) return { w, h };
+    }
+    const phys = text.match(/Physical size:\s*(\d+)\s*x\s*(\d+)/i);
+    if (phys) {
+      const w = parseInt(phys[1], 10);
+      const h = parseInt(phys[2], 10);
+      if (w > 0 && h > 0) return { w, h };
+    }
+    return null;
+  }
+
+  function scaleTapPoint(pt, fromW, fromH, toW, toH) {
+    if (!pt) return pt;
+    if (!fromW || !fromH || !toW || !toH || (fromW === toW && fromH === toH)) {
+      return { x: pt.x, y: pt.y };
+    }
+    return { x: Math.round(pt.x * toW / fromW), y: Math.round(pt.y * toH / fromH) };
+  }
+
+  async function waitStreamReady(s, ms) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < (ms || 8000)) {
+      if (s.streamPreviewW && s.streamPreviewH) return true;
+      await sleep(150);
+    }
+    return !!(s.streamPreviewW && s.streamPreviewH);
+  }
+
+  async function detectDeviceSize(s) {
+    if (s.screenW && s.screenH) return { w: s.screenW, h: s.screenH };
+    await waitStreamReady(s, 4000);
+    for (let i = 0; i < 3; i++) {
+      try {
+        const res = await sendShell(s, "wm size");
+        const sz = parseWmSize(res && res.output);
+        if (sz) {
+          s.screenW = sz.w;
+          s.screenH = sz.h;
+          return sz;
+        }
+      } catch {}
+      await sleep(400);
+    }
+    return null;
+  }
+
+  async function screenSizeFor(s) {
+    const detected = await detectDeviceSize(s);
+    if (detected) return detected;
+    const cfg = readTapFromForm();
+    return { w: cfg.screenW || TAP_REF_W, h: cfg.screenH || TAP_REF_H };
+  }
+
+  function deviceSpace(s, cfg) {
+    if (s && s.screenW && s.screenH) return { w: s.screenW, h: s.screenH };
+    return { w: (cfg && cfg.screenW) || TAP_REF_W, h: (cfg && cfg.screenH) || TAP_REF_H };
+  }
+
+  function touchSpace(s, cfg) {
+    if (s && s.streamPreviewW && s.streamPreviewH) {
+      return { w: s.streamPreviewW, h: s.streamPreviewH };
+    }
+    return deviceSpace(s, cfg);
+  }
+
+  async function tapOtpOn(s, otp) {
+    const cfg = readTapFromForm();
+    const digits = String(otp == null ? "" : otp).replace(/\D/g, "");
+    if (!digits) throw new Error("OTP tidak ada angkanya");
+    const miss = missingTapDigits(cfg, digits);
+    if (miss.length) throw new Error("Belum ada koordinat untuk angka " + miss.join(", "));
+    const delay = cfg.delay || 120;
+    if (!s.streamPreviewW || !s.streamPreviewH) await waitStreamReady(s, 8000);
+    if (!s.screenW || !s.screenH) await detectDeviceSize(s);
+    const dev = deviceSpace(s, cfg);
+    const sp = touchSpace(s, cfg);
+    for (let i = 0; i < digits.length; i++) {
+      const pt = scaleTapPoint(cfg.coords[digits[i]], dev.w, dev.h, sp.w, sp.h);
+      await sendTap(s, pt.x, pt.y, sp.w, sp.h);
+      if (i < digits.length - 1) await sleep(delay);
+    }
+    if (cfg.confirm && Number.isFinite(cfg.confirm.x) && Number.isFinite(cfg.confirm.y)) {
+      await sleep(delay);
+      const pt = scaleTapPoint(cfg.confirm, dev.w, dev.h, sp.w, sp.h);
+      await sendTap(s, pt.x, pt.y, sp.w, sp.h);
+    }
+  }
+
+  async function typeAll() {
+    const text = els.typeText.value;
+    if (!text) return;
+    const live = sessions.filter((s) => s.status === "ok" && s.ws);
+    if (!live.length) {
+      appendOut('<span class="err">Belum ada HP yang terhubung.</span>');
+      return;
+    }
+    els.btnType.disabled = true;
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] ketik: " + escapeHtml(text) + "</span>");
+    for (const s of live) {
+      const n = phoneName(s, sessions.indexOf(s));
+      try {
+        sendText(s, text);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  teks dikirim");
+      } catch (e) {
+        appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      }
+    }
+    setBusy(false);
+  }
+
+  function fillFromList() {
+    const lines = els.typeList.value.split(/\r?\n/);
+    if (!sessions.length) {
+      appendOut('<span class="err">Hubungkan HP dulu, atau tempel link lalu isi daftar ini setelah terhubung.</span>');
+      return;
+    }
+    harvestPerText();
+    sessions.forEach((s, i) => {
+      if (i < lines.length) s.perText = lines[i];
+    });
+    renderPhones(true);
+  }
+
+  async function typeEach() {
+    harvestPerText();
+    const targets = sessions
+      .map((s, i) => ({ s, i, text: s.perText || "" }))
+      .filter((x) => x.s.status === "ok" && x.s.ws && String(x.text).trim() !== "");
+    if (!targets.length) {
+      appendOut('<span class="err">Isi dulu teks di samping HP, atau tempel daftar lalu klik Isi ke tiap HP.</span>');
+      return;
+    }
+    els.btnTypeEach.disabled = true;
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] ketik per HP</span>");
+    for (const { s, i, text } of targets) {
+      try {
+        sendText(s, text);
+        appendOut('<span class="ph">' + escapeHtml(phoneName(sessions[i], i)) + "</span>  dikirim: " + escapeHtml(text));
+      } catch (e) {
+        appendOut('<span class="ph">' + escapeHtml(phoneName(sessions[i], i)) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      }
+    }
+    setBusy(false);
+  }
+
+  function assignedEmailOf(s) {
+    return String((s && s.assignedEmail) || "").trim();
+  }
+
+  async function fetchOtpFor(s) {
+    const email = assignedEmailOf(s);
+    if (!email) throw new Error("Pilih email Outlook dulu");
+    const prevNew = String(s.otpNew || s.lastOtp || "").trim();
+    const prevNewAt = s.otpNewAt || "";
+    const prevOld = String(s.otpOld || "").trim();
+    const prevOldAt = s.otpOldAt || "";
+    const prevOldFmt = s.otpOldAtFmt || "";
+    let lastErr = null;
+    let res = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        res = await SunOutlook.latestOtp(email);
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e;
+        const msg = String((e && e.message) || e || "");
+        const retryable = /timeout|abort|network|failed to fetch|429|Too Many|throttl/i.test(msg);
+        if (!retryable || attempt === 2) break;
+        await sleep(400);
+      }
+    }
+    if (lastErr) {
+      s.lastOtpErr = lastErr.message || "Gagal membaca inbox";
+      s.otpChecked = true;
+      throw lastErr;
+    }
+    const hits = (res && res.otpHits && res.otpHits.length)
+      ? res.otpHits
+      : ((res && res.messages) || []).filter((m) => m && m.otp);
+    const newest = hits[0] || (res && res.otp ? { otp: res.otp, received: res.at, received_fmt: res.at_short || res.at_fmt } : null);
+    const second = hits[1] || (res && res.otpOld ? { otp: res.otpOld, received: res.atOld, received_fmt: res.atOld_short || res.atOld_fmt } : null);
+    s.otpNew = newest && newest.otp ? String(newest.otp) : "";
+    s.otpNewAt = (newest && (newest.received || newest.at)) || (res && res.at) || "";
+    s.otpNewAtFmt = (newest && (newest.received_fmt || newest.at_short)) || (res && (res.at_short || res.at_fmt)) || shortOtpTime(s.otpNewAt);
+    s.otpNewFolder = (newest && newest.folder) || (res && res.folder) || "";
+    s.lastOtp = s.otpNew;
+    s.lastOtpMeta = (res && res.subject) || "";
+    s.lastOtpAt = s.otpNew ? Date.now() : 0;
+    s.otpChecked = true;
+    if (second && second.otp) {
+      s.otpOld = String(second.otp);
+      s.otpOldAt = second.received || second.at || (res && res.atOld) || "";
+      s.otpOldAtFmt = second.received_fmt || second.at_short || (res && (res.atOld_short || res.atOld_fmt)) || shortOtpTime(s.otpOldAt);
+      s.otpOldFolder = second.folder || (res && res.folderOld) || "";
+    } else if (s.otpNew && prevNew && prevNew !== s.otpNew) {
+      s.otpOld = prevNew;
+      s.otpOldAt = prevNewAt;
+      s.otpOldAtFmt = shortOtpTime(prevNewAt);
+      s.otpOldFolder = s.otpOldFolder || "";
+    } else if (s.otpNew && prevOld) {
+      s.otpOld = prevOld;
+      s.otpOldAt = prevOldAt;
+      s.otpOldAtFmt = prevOldFmt || shortOtpTime(prevOldAt);
+    } else {
+      s.otpOld = "";
+      s.otpOldAt = "";
+      s.otpOldAtFmt = "";
+      s.otpOldFolder = "";
+    }
+    const sameCode = !!(s.otpNew && prevNew && s.otpNew === prevNew);
+    const prevMs = Date.parse(prevNewAt) || 0;
+    const newMs = Date.parse(s.otpNewAt) || 0;
+    const newerMail = newMs && prevMs && newMs > prevMs + 500;
+    s.otpStale = !!(sameCode && !newerMail && prevNew);
+    s.lastOtpErr = s.otpNew ? "" : "OTP belum ketemu";
+    if (!s.otpNew) throw new Error("OTP belum ketemu di inbox " + email);
+    return s.otpNew;
+  }
+
+  async function otpForSend(s) {
+    const have = tableOtpOf(s);
+    if (have) return have;
+    return fetchOtpFor(s);
+  }
+
+  async function typeField(s, kind, how) {
+    if (!isLive(s)) throw new Error("Hubungkan HP dulu");
+    const email = assignedEmailOf(s);
+    if (!email) throw new Error("Pilih email Outlook dulu");
+    if (kind === "email") {
+      sendText(s, email);
+      return email;
+    }
+    const otp = await otpForSend(s);
+    if (how === "tap") await tapOtpOn(s, otp);
+    else sendText(s, otp);
+    return otp;
+  }
+
+  async function ensureTableOtps(targets, label) {
+    const missing = targets.filter((s) => !tableOtpOf(s));
+    const total = missing.length;
+    if (!total) return;
+    let done = 0;
+    setBulkProgress(label + " 0/" + total);
+    await mapPool(missing, 8, async (s) => {
+      s.rowBusy = "cek";
+      paintRowStatus(s);
+      try {
+        await fetchOtpFor(s);
+      } catch (e) {
+        if (!s.lastOtpErr) s.lastOtpErr = e.message || "gagal";
+      } finally {
+        s.rowBusy = "";
+        done += 1;
+        const n = phoneName(s, sessions.indexOf(s));
+        setBulkProgress(label + " " + done + "/" + total + " · " + n);
+        paintRowStatus(s);
+      }
+    });
+  }
+
+  async function clickOtpAll() {
+    harvestAssign();
+    harvestLabels();
+    if (els.bulkEmails && (els.bulkEmails.value || "").trim()) applyBulkEmails();
+    const live = sessions.filter((s) => s.status === "ok" && s.ws);
+    const targets = live.filter((s) => assignedEmailOf(s));
+    if (!targets.length) {
+      appendOut('<span class="err">Belum ada OTP untuk diklik. Pilih email Outlook di tiap HP, lalu hubungkan.</span>');
+      return;
+    }
+    const cfg = readTapFromForm();
+    const filled = Object.keys(cfg.coords).length;
+    if (!filled) {
+      appendOut('<span class="err">Isi dulu koordinat angka 0-9 di panel Koordinat keypad, atau tempel massal misalnya 1=100,200.</span>');
+      if (els.otpTapPanel) els.otpTapPanel.open = true;
+      return;
+    }
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] klik OTP di semua</span>");
+    if (els.btnOtpClick) els.btnOtpClick.disabled = true;
+    const need = targets.filter((s) => !tableOtpOf(s)).length;
+    if (need) {
+      appendOut('<span class="stamp">Ambil OTP yang belum ada di tabel (' + need + ")</span>");
+      await ensureTableOtps(targets, "Ambil OTP");
+    }
+    const total = targets.length;
+    let done = 0;
+    setBulkProgress("Klik OTP 0/" + total);
+    await Promise.all(targets.map(async (s) => {
+      const n = phoneName(s, sessions.indexOf(s));
+      s.rowBusy = "tap";
+      paintRowStatus(s);
+      try {
+        const otp = tableOtpOf(s);
+        if (!otp) throw new Error("OTP belum ketemu");
+        await tapOtpOn(s, otp);
+        done += 1;
+        setBulkProgress("Klik OTP " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  OTP diklik");
+      } catch (e) {
+        done += 1;
+        setBulkProgress("Klik OTP " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      } finally {
+        s.rowBusy = "";
+        paintRowStatus(s);
+      }
+    }));
+    setBulkProgress("");
+    setBusy(false);
+  }
+
+  async function typeSyncAll(kind) {
+    harvestAssign();
+    harvestLabels();
+    if (els.bulkEmails && (els.bulkEmails.value || "").trim()) applyBulkEmails();
+    const live = sessions.filter((s) => s.status === "ok" && s.ws);
+    const label = kind === "otp" ? "OTP" : "Email";
+    const targets = live.filter((s) => assignedEmailOf(s));
+    if (!targets.length) {
+      appendOut('<span class="err">Belum ada ' + label + ' untuk diketik. Pilih email Outlook di tiap HP, lalu hubungkan.</span>');
+      return;
+    }
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] ketik " + label + " di semua</span>");
+    if (kind === "otp") {
+      const need = targets.filter((s) => !tableOtpOf(s)).length;
+      if (need) {
+        appendOut('<span class="stamp">Ambil OTP yang belum ada di tabel (' + need + ")</span>");
+        await ensureTableOtps(targets, "Ambil OTP");
+      }
+    }
+    const total = targets.length;
+    let done = 0;
+    setBulkProgress("Ketik " + label + " 0/" + total);
+    await Promise.all(targets.map(async (s) => {
+      const n = phoneName(s, sessions.indexOf(s));
+      s.rowBusy = "type";
+      paintRowStatus(s);
+      try {
+        if (kind === "otp") {
+          const otp = tableOtpOf(s);
+          if (!otp) throw new Error("OTP belum ketemu");
+          sendText(s, otp);
+        } else {
+          sendText(s, assignedEmailOf(s));
+        }
+        done += 1;
+        setBulkProgress("Ketik " + label + " " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  " + label + " dikirim");
+      } catch (e) {
+        done += 1;
+        setBulkProgress("Ketik " + label + " " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      } finally {
+        s.rowBusy = "";
+        paintRowStatus(s);
+      }
+    }));
+    setBulkProgress("");
+    setBusy(false);
+  }
+
+  async function checkOtpAll() {
+    harvestAssign();
+    harvestLabels();
+    if (els.bulkEmails && (els.bulkEmails.value || "").trim()) applyBulkEmails();
+    const targets = sessions.filter((s) => assignedEmailOf(s));
+    if (!targets.length) {
+      appendOut('<span class="err">Pasang email di kolom kanan dulu, lalu klik Pasang email ke HP.</span>');
+      return;
+    }
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] cek OTP semua</span>");
+    const total = targets.length;
+    let done = 0;
+    setBulkProgress("Cek OTP 0/" + total);
+    await mapPool(targets, 8, async (s) => {
+      const n = phoneName(s, sessions.indexOf(s));
+      s.rowBusy = "cek";
+      paintRowStatus(s);
+      try {
+        await fetchOtpFor(s);
+        done += 1;
+        setBulkProgress("Cek OTP " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  " + (s.otpStale ? "OTP baru belum masuk" : "OTP terbaca"));
+      } catch (e) {
+        done += 1;
+        setBulkProgress("Cek OTP " + done + "/" + total + " · " + n);
+        appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      } finally {
+        s.rowBusy = "";
+        paintRowStatus(s);
+      }
+    });
+    setBulkProgress("");
+    renderPhones(true);
+  }
+
+  async function runAll() {
+    const cmd = els.cmd.value.trim();
+    if (!cmd) return;
+    const ban = blockedCommand(cmd);
+    if (ban) {
+      appendOut('<span class="err">Perintah dilarang: ' + escapeHtml(ban) + "</span>");
+      return;
+    }
+    const live = sessions.filter((s) => s.status === "ok" && s.ws);
+    if (!live.length) {
+      appendOut('<span class="err">Belum ada HP yang terhubung.</span>');
+      return;
+    }
+    els.btnRun.disabled = true;
+    const stamp = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    appendOut('<span class="stamp">[' + escapeHtml(stamp) + "] " + escapeHtml(cmd) + "</span>");
+    await Promise.all(live.map(async (s, idx) => {
+      const n = phoneName(s, sessions.indexOf(s));
+      try {
+        const r = await sendShell(s, cmd);
+        if (r.status === "success") {
+          const out = (r.output == null || r.output === "") ? "(tidak ada output)" : String(r.output);
+          appendOut('<span class="ph">' + escapeHtml(n) + "</span>  " + escapeHtml(out.replace(/\s+$/, "")));
+        } else {
+          appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(r.message || "error") + "</span>");
+        }
+      } catch (e) {
+        appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(e.message || "gagal") + "</span>");
+      }
+    }));
+    setBusy(false);
+  }
+
+
+  const CHROME_CFG_KEY = "sunoutlook-grup-chrome-v1";
+  const PHONE_ASPECT = 9 / 19.5;
+  const SIDEBAR_W = 120;
+  const TITLE_H = 36;
+  const CHROME_MARGIN = 8;
+
+  function screenBox() {
+    const s = window.screen || {};
+    return {
+      w: s.availWidth || s.width || 1920,
+      h: s.availHeight || s.height || 1040,
+      x: s.availLeft || 0,
+      y: s.availTop || 0
+    };
+  }
+
+  function phoneSize(includeSidebar, contentH) {
+    const hContent = Math.max(280, Math.round(contentH));
+    const phoneW = Math.max(160, Math.round(hContent * PHONE_ASPECT));
+    return {
+      w: phoneW + (includeSidebar ? SIDEBAR_W : 0),
+      h: hContent + TITLE_H
+    };
+  }
+
+  function defaultTileSize(includeSidebar) {
+    const s = screenBox();
+    return phoneSize(includeSidebar, s.h - TITLE_H - CHROME_MARGIN);
+  }
+
+  function presetSize(name, includeSidebar) {
+    if (name === "kecil") return phoneSize(includeSidebar, 480);
+    if (name === "sedang") return phoneSize(includeSidebar, 700);
+    return defaultTileSize(includeSidebar);
+  }
+
+  function chromeEls() {
+    return {
+      count: document.getElementById("chromeCount"),
+      cols: document.getElementById("chromeCols"),
+      w: document.getElementById("chromeW"),
+      h: document.getElementById("chromeH"),
+      sidebar: document.getElementById("chromeSidebar"),
+      autofit: document.getElementById("chromeAutofit"),
+      preview: document.getElementById("chromePreview")
+    };
+  }
+
+  function loadChromeCfg() {
+    try { return JSON.parse(localStorage.getItem(CHROME_CFG_KEY) || "{}") || {}; } catch { return {}; }
+  }
+
+  function saveChromeCfg() {
+    const c = chromeEls();
+    if (!c.w) return;
+    try {
+      localStorage.setItem(CHROME_CFG_KEY, JSON.stringify({
+        count: (c.count && c.count.value) || "",
+        cols: (c.cols && c.cols.value) || "",
+        w: parseInt(c.w.value, 10) || 0,
+        h: parseInt(c.h.value, 10) || 0,
+        sidebar: !!(c.sidebar && c.sidebar.checked),
+        autofit: !!(c.autofit && c.autofit.checked)
+      }));
+    } catch {}
+  }
+
+  function initChromeFields() {
+    const c = chromeEls();
+    if (!c.w) return;
+    const saved = loadChromeCfg();
+    const sidebar = saved.sidebar !== false;
+    if (c.sidebar) c.sidebar.checked = sidebar;
+    if (c.autofit) c.autofit.checked = saved.autofit !== false;
+    if (c.count && saved.count != null) c.count.value = saved.count;
+    if (c.cols && saved.cols != null) c.cols.value = saved.cols;
+    const fallback = defaultTileSize(sidebar);
+    c.w.value = (saved.w >= 200) ? saved.w : fallback.w;
+    c.h.value = (saved.h >= 280) ? saved.h : fallback.h;
+  }
+
+  function chromeUrlFor(s) {
+    if (!s) return "";
+    if (s.deviceId) return "https://gemphonefarm.com/devices/" + s.deviceId + "/view";
+    const src = String(s.source || "").trim();
+    if (/^https?:\/\//i.test(src)) return src;
+    if (s.kind === "view" && s.token) return "https://gemphonefarm.com/devices/" + s.token + "/view";
+    if (s.token) return "https://gemphonefarm.com/share/device/" + s.token;
+    return "";
+  }
+
+  function chromeTargets() {
+    harvestLabels();
+    const out = [];
+    const seen = new Set();
+    sessions.forEach((s, i) => {
+      const url = chromeUrlFor(s);
+      if (!url || seen.has(url)) return;
+      seen.add(url);
+      out.push({ url: url, name: phoneName(s, i) });
+    });
+    return out;
+  }
+
+  function requestedCount(available) {
+    const c = chromeEls();
+    const raw = c.count ? parseInt(c.count.value, 10) : 0;
+    if (!raw || raw < 1) return available;
+    return Math.min(available, raw);
+  }
+
+  function requestedCols() {
+    const c = chromeEls();
+    const raw = c.cols ? parseInt(c.cols.value, 10) : 0;
+    return (raw && raw > 0) ? raw : 0;
+  }
+
+  function requestedSize() {
+    const c = chromeEls();
+    const w = parseInt(c.w && c.w.value, 10) || 0;
+    const h = parseInt(c.h && c.h.value, 10) || 0;
+    const fallback = defaultTileSize(!c.sidebar || c.sidebar.checked);
+    return {
+      w: w >= 200 ? w : fallback.w,
+      h: h >= 280 ? h : fallback.h
+    };
+  }
+
+  function planChromeLayout(n, screen) {
+    const size = requestedSize();
+    const autofit = !!(chromeEls().autofit && chromeEls().autofit.checked);
+    const preferCols = requestedCols();
+    const sc = screen || screenBox();
+    if (n < 1) {
+      return { n: 0, cols: 1, rows: 0, w: size.w, h: size.h, scale: 1, autofit: autofit, shrunk: false };
+    }
+    function score(cols) {
+      const rows = Math.ceil(n / cols);
+      const scale = autofit
+        ? Math.min(1, sc.w / (cols * size.w), sc.h / (rows * size.h))
+        : 1;
+      const w = Math.max(200, Math.floor(size.w * scale));
+      const h = Math.max(280, Math.floor(size.h * scale));
+      const fits = (cols * w) <= sc.w && (rows * h) <= sc.h;
+      return { cols: cols, rows: rows, w: w, h: h, scale: scale, fits: fits, area: w * h };
+    }
+    let best;
+    if (preferCols) {
+      best = score(Math.max(1, Math.min(n, preferCols)));
+    } else if (autofit) {
+      for (let cols = 1; cols <= n; cols++) {
+        const cand = score(cols);
+        if (!best || cand.area > best.area || (cand.area === best.area && cand.cols < best.cols)) best = cand;
+      }
+    } else {
+      best = score(Math.max(1, Math.min(n, Math.floor(sc.w / size.w) || 1)));
+    }
+    best.n = n;
+    best.autofit = autofit;
+    best.shrunk = best.scale < 0.999;
+    best.screen = sc;
+    return best;
+  }
+
+  function updateChromePreview() {
+    const c = chromeEls();
+    if (!c.preview) return;
+    const all = chromeTargets();
+    const n = requestedCount(all.length);
+    const plan = planChromeLayout(n);
+    const sc = plan.screen || screenBox();
+    let msg;
+    if (!all.length) {
+      msg = "Tempel link share atau link tampilan /devices/…/view di kolom kiri dulu.";
+    } else {
+      const req = requestedSize();
+      msg = n + " jendela, " + plan.cols + " kolom × " + Math.max(1, plan.rows) + " baris, ukuran " + plan.w + "×" + plan.h + " px.";
+      msg += " Layar ini " + sc.w + "×" + sc.h + ".";
+      if (plan.shrunk) msg += " Auto-fit memperkecil dari " + req.w + "×" + req.h + " agar muat di layar.";
+      else if (plan.autofit) msg += " Auto-fit tidak mengubah ukuran (sudah muat).";
+      else if (plan.rows * plan.h > sc.h || plan.cols * plan.w > sc.w) msg += " Sebagian jendela mungkin keluar dari layar — centang Auto-fit atau perkecil ukuran.";
+      if (n < all.length) msg += " Hanya " + n + " dari " + all.length + " link yang akan dibuka.";
+    }
+    c.preview.textContent = msg;
+  }
+
+  function applyChromePreset(name) {
+    const c = chromeEls();
+    if (!c.w) return;
+    const include = !c.sidebar || c.sidebar.checked;
+    const sz = name === "layar" ? defaultTileSize(include) : presetSize(name, include);
+    c.w.value = sz.w;
+    c.h.value = sz.h;
+    saveChromeCfg();
+    updateChromePreview();
+  }
+
+  function onSidebarToggle() {
+    const c = chromeEls();
+    if (!c.w) return;
+    const w = parseInt(c.w.value, 10) || 0;
+    if (w >= 200) {
+      if (c.sidebar.checked) c.w.value = w + SIDEBAR_W;
+      else c.w.value = Math.max(200, w - SIDEBAR_W);
+    }
+    saveChromeCfg();
+    updateChromePreview();
+  }
+
+  function buildChromePs1(targets, plan) {
+    const rows = targets.map((t) => {
+      const name = String(t.name || "HP").replace(/'/g, "''");
+      const url = String(t.url).replace(/'/g, "''");
+      return "  @{ Name = '" + name + "'; Url = '" + url + "' }";
+    }).join("\n");
+    const parts = [];
+    parts.push("$ErrorActionPreference = 'Continue'");
+    parts.push("$tileW = " + plan.w);
+    parts.push("$tileH = " + plan.h);
+    parts.push("$cols = " + plan.cols);
+    parts.push("$autoFit = $" + (plan.autofit ? "true" : "false"));
+    parts.push("$tiles = @(");
+    parts.push(rows);
+    parts.push(")");
+    parts.push(`function Find-Chrome {
+  $candidates = @()
+  foreach ($cmd in @('chrome','chrome.exe')) {
+    $found = Get-Command $cmd -ErrorAction SilentlyContinue
+    if ($found -and $found.Source) { $candidates += $found.Source }
+  }
+  $pf = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+  $pfx86 = Join-Path \${env:ProgramFiles(x86)} 'Google/Chrome/Application/chrome.exe'
+  $local = Join-Path $env:LocalAppData 'Google/Chrome/Application/chrome.exe'
+  $candidates += @($pf, $pfx86, $local)
+  foreach ($p in $candidates) {
+    if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+  }
+  throw 'Chrome tidak ditemukan. Pasang Google Chrome dulu.'
+}
+
+Add-Type @"
+using System;
+using System.Text;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public class TileWin {
+  public delegate bool EnumProc(IntPtr hWnd, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc lpEnumFunc, IntPtr lParam);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+  [DllImport("user32.dll")] public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr hWnd, int X, int Y, int nWidth, int nHeight, bool bRepaint);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+  public static List<IntPtr> ChromeWindows() {
+    var list = new List<IntPtr>();
+    EnumWindows((hWnd, l) => {
+      if (!IsWindowVisible(hWnd)) return true;
+      var cls = new StringBuilder(256);
+      GetClassName(hWnd, cls, 256);
+      if (cls.ToString() != "Chrome_WidgetWin_1") return true;
+      var title = new StringBuilder(512);
+      GetWindowText(hWnd, title, 512);
+      if (string.IsNullOrEmpty(title.ToString())) return true;
+      int pid;
+      GetWindowThreadProcessId(hWnd, out pid);
+      try {
+        var p = System.Diagnostics.Process.GetProcessById(pid);
+        if (p.ProcessName.Equals("chrome", System.StringComparison.OrdinalIgnoreCase))
+          list.Add(hWnd);
+      } catch {}
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
+}
+"@
+
+Add-Type -AssemblyName System.Windows.Forms
+$wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$w = [int]$tileW
+$h = [int]$tileH
+$n = @($tiles).Count
+if ($n -lt 1) { throw 'Tidak ada link HP.' }
+$useCols = [Math]::Max(1, [int]$cols)
+if ($autoFit) {
+  $rowsFit = [Math]::Ceiling($n / $useCols)
+  $scaleW = $wa.Width / ($useCols * $w)
+  $scaleH = $wa.Height / ($rowsFit * $h)
+  $scale = [Math]::Min(1, [Math]::Min($scaleW, $scaleH))
+  $w = [Math]::Max(200, [int][Math]::Floor($w * $scale))
+  $h = [Math]::Max(280, [int][Math]::Floor($h * $scale))
+}
+
+$chrome = Find-Chrome
+Write-Host ("Membuka {0} jendela Chrome {1}x{2}, {3} per baris..." -f $n, $w, $h, $useCols)
+$known = New-Object 'System.Collections.Generic.HashSet[IntPtr]'
+foreach ($hwnd in [TileWin]::ChromeWindows()) { [void]$known.Add($hwnd) }
+
+function Wait-NewWindow([int]$timeoutMs) {
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while ($sw.ElapsedMilliseconds -lt $timeoutMs) {
+    Start-Sleep -Milliseconds 200
+    foreach ($hwnd in [TileWin]::ChromeWindows()) {
+      if (-not $known.Contains($hwnd)) { return $hwnd }
+    }
+  }
+  return [IntPtr]::Zero
+}
+
+$i = 0
+foreach ($t in $tiles) {
+  $col = $i % $useCols
+  $row = [Math]::Floor($i / $useCols)
+  $x = $wa.X + ($col * $w)
+  $y = $wa.Y + ($row * $h)
+  $argList = @("--app=$($t.Url)", "--window-size=$w,$h", "--window-position=$x,$y", "--new-window")
+  Start-Process -FilePath $chrome -ArgumentList $argList | Out-Null
+  $hwnd = Wait-NewWindow 8000
+  if ($hwnd -ne [IntPtr]::Zero) {
+    [void][TileWin]::ShowWindow($hwnd, 9)
+    Start-Sleep -Milliseconds 150
+    [void][TileWin]::MoveWindow($hwnd, $x, $y, $w, $h, $true)
+    [void]$known.Add($hwnd)
+    Write-Host ("  {0}  {1},{2}" -f $t.Name, $x, $y)
+  } else {
+    Write-Host ("  {0}  jendela belum ketemu, lanjut." -f $t.Name)
+  }
+  $i++
+  Start-Sleep -Milliseconds 300
+}
+Write-Host "Selesai."`);
+    return parts.join("\n");
+  }
+
+  function crc32(u8) {
+    if (!crc32.table) {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[i] = c >>> 0;
+      }
+      crc32.table = table;
+    }
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) c = crc32.table[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function u8concat(parts) {
+    let n = 0;
+    for (const p of parts) n += p.length;
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+
+  function u16le(n) {
+    const b = new Uint8Array(2);
+    b[0] = n & 0xFF; b[1] = (n >>> 8) & 0xFF;
+    return b;
+  }
+
+  function u32le(n) {
+    const b = new Uint8Array(4);
+    b[0] = n & 0xFF; b[1] = (n >>> 8) & 0xFF; b[2] = (n >>> 16) & 0xFF; b[3] = (n >>> 24) & 0xFF;
+    return b;
+  }
+
+  function zipStore(files) {
+    const now = new Date();
+    const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | (Math.floor(now.getSeconds() / 2) & 31);
+    const dosDate = (((now.getFullYear() - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+    const locals = [];
+    const centrals = [];
+    let offset = 0;
+    const enc = new TextEncoder();
+    for (const f of files) {
+      const name = enc.encode(f.name);
+      const data = f.data;
+      const crc = crc32(data);
+      const local = u8concat([
+        u32le(0x04034b50), u16le(20), u16le(0), u16le(0),
+        u16le(dosTime), u16le(dosDate),
+        u32le(crc), u32le(data.length), u32le(data.length),
+        u16le(name.length), u16le(0),
+        name, data
+      ]);
+      const central = u8concat([
+        u32le(0x02014b50), u16le(20), u16le(20), u16le(0), u16le(0),
+        u16le(dosTime), u16le(dosDate),
+        u32le(crc), u32le(data.length), u32le(data.length),
+        u16le(name.length), u16le(0), u16le(0), u16le(0), u16le(0),
+        u32le(0), u32le(offset),
+        name
+      ]);
+      locals.push(local);
+      centrals.push(central);
+      offset += local.length;
+    }
+    const mid = u8concat(centrals);
+    const eocd = u8concat([
+      u32le(0x06054b50), u16le(0), u16le(0),
+      u16le(files.length), u16le(files.length),
+      u32le(mid.length), u32le(offset), u16le(0)
+    ]);
+    return u8concat(locals.concat([mid, eocd]));
+  }
+
+  function textToCrLfBytes(text, bom) {
+    const norm = String(text).replace(/\r\n/g, "\n").replace(/\n/g, "\r\n");
+    const body = new TextEncoder().encode(norm);
+    if (!bom) return body;
+    const out = new Uint8Array(3 + body.length);
+    out[0] = 0xEF; out[1] = 0xBB; out[2] = 0xBF;
+    out.set(body, 3);
+    return out;
+  }
+
+  function chromeLauncherBat() {
+    return [
+      "@echo off",
+      "cd /d \"%~dp0\"",
+      "if not exist \"%~dp0sunoutlook-susun-chrome.ps1\" (",
+      "  echo File sunoutlook-susun-chrome.ps1 tidak ketemu.",
+      "  echo Extrak kedua file dari zip ke folder yang sama, lalu klik dua kali file .bat ini.",
+      "  pause",
+      "  exit /b 1",
+      ")",
+      "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0sunoutlook-susun-chrome.ps1\"",
+      "set ERR=%ERRORLEVEL%",
+      "if %ERR% NEQ 0 pause",
+      "exit /b %ERR%",
+      ""
+    ].join("\r\n");
+  }
+
+  function downloadBytes(filename, bytes, mime) {
+    const blob = new Blob([bytes], { type: mime || "application/octet-stream" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function downloadChromeScript() {
+    harvestLabels();
+    if (els.links) syncRowsFromLinks();
+    const all = chromeTargets();
+    const n = requestedCount(all.length);
+    if (!n) {
+      updateChromePreview();
+      return;
+    }
+    const targets = all.slice(0, n);
+    const plan = planChromeLayout(n);
+    const ps1 = buildChromePs1(targets, plan);
+    const zip = zipStore([
+      { name: "sunoutlook-susun-chrome.bat", data: textToCrLfBytes(chromeLauncherBat(), false) },
+      { name: "sunoutlook-susun-chrome.ps1", data: textToCrLfBytes(ps1, true) }
+    ]);
+    downloadBytes("sunoutlook-susun-chrome.zip", zip, "application/zip");
+    saveChromeCfg();
+    updateChromePreview();
+  }
+
+
+    els.btnConnect.addEventListener("click", connectAll);
+  els.btnDisconnect.addEventListener("click", () => {
+    disconnectAll();
+  });
+  els.btnRun.addEventListener("click", runAll);
+  els.cmd.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runAll();
+  });
+  els.btnType.addEventListener("click", typeAll);
+  els.typeText.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") typeAll();
+  });
+  els.btnFillList.addEventListener("click", fillFromList);
+  els.btnTypeEach.addEventListener("click", typeEach);
+  if (els.btnEmailAll) els.btnEmailAll.addEventListener("click", () => typeSyncAll("email"));
+  if (els.btnOtpAll) els.btnOtpAll.addEventListener("click", () => typeSyncAll("otp"));
+  if (els.btnOtpClick) els.btnOtpClick.addEventListener("click", () => clickOtpAll());
+  function onTapFormChange() { persistTapForm(); }
+  if (els.tapCoordGrid) els.tapCoordGrid.addEventListener("input", onTapFormChange);
+  ["tapDelay", "tapScreenW", "tapScreenH"].forEach((id) => {
+    if (els[id]) els[id].addEventListener("change", onTapFormChange);
+  });
+  if (els.btnTapBulk) els.btnTapBulk.addEventListener("click", applyTapBulk);
+  if (els.otpModeType) els.otpModeType.addEventListener("change", persistTapForm);
+  if (els.otpModeTap) els.otpModeTap.addEventListener("change", persistTapForm);
+  fillTapForm(loadTapCfg());
+  els.phones.addEventListener("input", (e) => {
+    if (!e.target.classList.contains("per-text")) return;
+    const i = parseInt(e.target.getAttribute("data-i"), 10);
+    if (sessions[i]) sessions[i].perText = e.target.value;
+  });
+  els.phones.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    harvestAssign();
+    const i = parseInt(btn.getAttribute("data-i"), 10);
+    const s = sessions[i];
+    const kind = btn.getAttribute("data-act");
+    if (!s || (kind !== "email" && kind !== "otp" && kind !== "otp-click" && kind !== "cek" && kind !== "connect")) return;
+    const n = phoneName(s, i);
+    try {
+      if (kind === "connect") {
+        const force = isLive(s);
+        await connectOne(s, { force: force, manual: true });
+        const ok = isLive(s);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  " + (ok ? "Terhubung" : (s.statusText || "Selesai")));
+      } else if (kind === "cek") {
+        const otp = await fetchOtpFor(s);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  OTP terbaca");
+      } else if (kind === "otp-click") {
+        await typeField(s, "otp", "tap");
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  OTP diklik");
+      } else {
+        const label = kind === "otp" ? "OTP" : "Email";
+        await typeField(s, kind);
+        appendOut('<span class="ph">' + escapeHtml(n) + "</span>  " + label + " dikirim");
+      }
+      renderPhones(true);
+      setBusy(false);
+    } catch (err) {
+      renderPhones(true);
+      appendOut('<span class="ph">' + escapeHtml(n) + '</span>  <span class="err">' + escapeHtml(err.message || "gagal") + "</span>");
+    }
+  });
+  els.phones.addEventListener("change", (e) => {
+    if (e.target.classList.contains("hp-check")) {
+      const i = parseInt(e.target.getAttribute("data-i"), 10);
+      if (sessions[i]) sessions[i].rowChecked = !!e.target.checked;
+      if (els.chkAll) {
+        const boxes = els.phones.querySelectorAll(".hp-check");
+        els.chkAll.checked = boxes.length > 0 && Array.from(boxes).every((b) => b.checked);
+      }
+      return;
+    }
+    if (!e.target.classList.contains("email-assign")) return;
+    harvestAssign();
+    fillBulkEmailsFromSessions();
+    renderPhones(true);
+  });
+  if (els.chkAll) {
+    els.chkAll.addEventListener("change", () => {
+      const on = !!els.chkAll.checked;
+      sessions.forEach((s, i) => { s.rowChecked = on; });
+      if (els.phones) els.phones.querySelectorAll(".hp-check").forEach((b) => { b.checked = on; });
+    });
+  }
+  els.ingat.addEventListener("change", saveStore);
+  els.links.addEventListener("change", () => { saveStore(); syncRowsFromLinks(); });
+  els.links.addEventListener("input", () => {
+    clearTimeout(els.links._t);
+    els.links._t = setTimeout(syncRowsFromLinks, 200);
+  });
+  if (els.linkRows) {
+    els.linkRows.addEventListener("input", (e) => {
+      if (!e.target.classList.contains("hp-label")) return;
+      harvestLabels();
+      renderPhones(true);
+    });
+  }
+  if (els.btnApplyEmails) {
+    els.btnApplyEmails.addEventListener("click", () => {
+      harvestLabels();
+      const n = applyBulkEmails();
+      renderPhones(true);
+      if (!sessions.length) {
+        appendOut('<span class="err">Tempel link share dulu, baru pasang email.</span>');
+        return;
+      }
+      if (!n) {
+        appendOut('<span class="err">Tempel email di kolom kanan dulu (satu per baris).</span>');
+        return;
+      }
+      appendOut('<span class="ok">Email dipasang ke ' + n + " HP, sesuai urutan link.</span>");
+    });
+  }
+  if (els.bulkEmails) {
+    els.bulkEmails.addEventListener("input", () => {
+      try { localStorage.setItem(EMAILS_KEY, els.bulkEmails.value || ""); } catch {}
+      updateEmailHint();
+    });
+  }
+  els.pin.addEventListener("change", saveStore);
+  if (els.btnCekAll) els.btnCekAll.addEventListener("click", checkOtpAll);
+  window.addEventListener("pagehide", () => {
+    harvestAssign();
+    saveStore();
+    for (const s of sessions) closeSession(s);
+  });
+
+  initChromeFields();
+  const chromePanel = document.getElementById("chromeTilePanel");
+  if (chromePanel) {
+    ["chromeCount","chromeCols","chromeW","chromeH"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => { saveChromeCfg(); updateChromePreview(); });
+    });
+    if (chromeEls().sidebar) chromeEls().sidebar.addEventListener("change", onSidebarToggle);
+    if (chromeEls().autofit) chromeEls().autofit.addEventListener("change", () => { saveChromeCfg(); updateChromePreview(); });
+    const bindPreset = (id, name) => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener("click", () => applyChromePreset(name));
+    };
+    bindPreset("btnChromeKecil", "kecil");
+    bindPreset("btnChromeSedang", "sedang");
+    bindPreset("btnChromeBesar", "besar");
+    const fit = document.getElementById("btnChromeFitScreen");
+    if (fit) fit.addEventListener("click", () => applyChromePreset("layar"));
+    const dl = document.getElementById("btnChromeScript");
+    if (dl) dl.addEventListener("click", downloadChromeScript);
+    updateChromePreview();
+  }
+
+  loadStore();
+  syncRowsFromLinks();
+  reconnectCachedOnLoad();
+})();
+</script>
+</body>
+</html>

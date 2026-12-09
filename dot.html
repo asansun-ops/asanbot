@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AsanBot · Import dot trick</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0;
+      --muted:#94a3b8; --green:#22c55e; --green-dim:#16a34a; --danger:#f87171; --warn:#fbbf24;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--text);
+      font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    }
+    .wrap { max-width:720px; margin:0 auto; padding:16px 14px 28px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo-mark {
+      width:32px; height:32px; border-radius:8px; background:var(--green);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    h1 { font-size:1.25rem; margin:0; font-weight:800; }
+    h1 .mail { color:var(--green); }
+    .sub { color:var(--muted); font-size:0.85rem; margin:6px 0 12px; }
+    .nav { display:flex; gap:8px; margin:0 0 12px; }
+    .nav a {
+      color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700;
+      border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px;
+    }
+    .nav a.on { background:#166534; color:#fff; }
+    .panel {
+      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px;
+    }
+    label { display:block; font-size:0.78rem; font-weight:700; color:#cbd5e1; margin:0 0 6px; }
+    textarea, input, select {
+      width:100%; background:#0f172a; color:var(--text); border:1px solid var(--line);
+      border-radius:8px; padding:8px 10px; font:13px/1.4 ui-monospace,Menlo,monospace;
+    }
+    textarea { min-height:110px; resize:vertical; }
+    .hint { color:var(--muted); font-size:0.75rem; margin:6px 0 0; line-height:1.4; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .btn {
+      border:0; border-radius:8px; padding:8px 12px; font-weight:700; font-size:0.82rem; cursor:pointer;
+    }
+    .btn:disabled { opacity:.5; cursor:default; }
+    .btn-green { background:var(--green); color:#052e16; }
+    .btn-green:hover:not(:disabled) { background:var(--green-dim); }
+    .btn-gray { background:#334155; color:#e2e8f0; }
+    .btn-red { background:#7f1d1d; color:#fecaca; }
+    .btn-xs { padding:4px 8px; font-size:0.7rem; }
+    .status { font-size:0.8rem; margin:8px 0 0; color:#cbd5e1; min-height:1.2em; }
+    .status.err { color:var(--danger); }
+    .status.ok { color:#86efac; }
+    .list { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+    .acc {
+      background:#0f172a; border:1px solid var(--line); border-radius:8px; padding:8px 9px;
+    }
+    .acc-top { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+    .email { font:700 0.8rem ui-monospace,Menlo,monospace; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .meta { font-size:0.72rem; color:var(--muted); margin-top:4px; }
+    .renewed { font-size:0.68rem; color:#64748b; margin-top:3px; }
+    .otp { font:700 0.85rem ui-monospace,Menlo,monospace; color:#86efac; }
+    .otp-junk { display:inline-block; margin-left:5px; padding:0 5px; border-radius:999px; background:#3b2a0a; color:#fbbf24; font:700 0.62rem/1.5 system-ui,sans-serif; vertical-align:middle; }
+    .badge { font-size:0.68rem; font-weight:700; margin-left:6px; }
+    .badge.wait { color:var(--warn); }
+    .badge.err { color:var(--danger); }
+    .empty { color:var(--muted); font-size:0.8rem; padding:8px 0; }
+    .msg { margin-top:6px; font-size:0.72rem; color:#cbd5e1; border-top:1px dashed #334155; padding-top:6px; }
+    .msg + .msg { border-top:0; padding-top:2px; }
+
+    .drop {
+      border:1.5px dashed #166534; background:#052e16; border-radius:10px;
+      padding:16px 12px; text-align:center; cursor:pointer;
+    }
+    .drop:hover, .drop.drag {
+      border-color:var(--green); background:#064e2a;
+    }
+    .drop .title { font-weight:800; font-size:0.95rem; color:#bbf7d0; margin:0 0 4px; }
+    .drop .hint { margin:0 0 10px; }
+    .drop input[type=file] { display:none; }
+    details.secondary { margin-top:10px; }
+    details.secondary > summary {
+      cursor:pointer; color:#94a3b8; font-size:0.78rem; font-weight:700; list-style:none;
+    }
+    details.secondary > summary::-webkit-details-marker { display:none; }
+    details.secondary > summary::before { content:"▸ "; }
+    details.secondary[open] > summary::before { content:"▾ "; }
+    details.secondary[open] > summary { margin-bottom:8px; }
+    textarea { min-height:80px; }
+    .alias-list { margin-top:6px; display:flex; flex-direction:column; gap:4px; }
+    .alias { display:flex; gap:6px; align-items:center; justify-content:space-between; border-top:1px dashed #334155; padding-top:5px; }
+    .alias .a-email { font:700 0.74rem ui-monospace,Menlo,monospace; color:#bae6fd; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .alias .a-meta { font-size:0.68rem; color:var(--muted); }
+    .gen { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
+    .gen .f { width:110px; }
+    .nav a.dot { border-color:#1e40af; background:#0b1b3d; color:#bfdbfe; }
+    .nav a.dot.on { background:#1d4ed8; color:#fff; }
+  </style>
+<link rel="stylesheet" href="/assets/asanbot.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16v11H4z"/><path d="M4 8l8 6 8-6"/></svg>
+      </div>
+      <h1>Asan<span class="mail">Bot</span></h1>
+    </div>
+    <p class="sub">Import dot trick: simpan akun Outlook/Hotmail sebagai <b>akun basis</b>, lalu buat alias <code>nama+kode5@outlook.com</code>. Surat ke alias masuk ke kotak masuk basis. Daftar ini terpisah dari tab Impor biasa. Token hanya disimpan di browser ini.</p>
+    <div class="nav">
+      <a href="/">Impor</a>
+      <a href="/grup">Kontrol Grup</a>
+      <a href="/alur">Alur</a>
+      <a href="/vsphone">VSPhone</a>
+      <a href="/layar">Layar</a>
+      <a href="/debug">Debug</a>
+      <a class="dot on" href="/dot">Import dot trick</a>
+      <a class="dot" href="/debugdot">Debug dot trick</a>
+    </div>
+
+    <div class="panel">
+      <label>Impor akun basis dari file</label>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Pilih file untuk impor">
+        <p class="title">Pilih file atau jatuhkan di sini</p>
+        <p class="hint">File .txt, .csv, atau .tsv (format sama seperti tab Impor). Dibaca hanya di browser ini, tidak diunggah ke server.</p>
+        <button type="button" class="btn btn-green" id="btnPick">Pilih file</button>
+        <input id="file" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" />
+      </div>
+      <details class="secondary">
+        <summary>Atau tempel teks (opsional)</summary>
+        <label for="paste">Tempel akun basis (satu baris per email)</label>
+        <textarea id="paste" placeholder="email|password|refresh_token|client_id&#10;atau format Excel/tab, atau email----password----clientID----refreshToken" spellcheck="false" autocomplete="off"></textarea>
+        <p class="hint">Format sama seperti tab Impor. Isi dengan email biasa (tanpa +kode), alias dibuat di bawah.</p>
+        <div class="row">
+          <button type="button" class="btn btn-green" id="btnImport">Impor tempelan</button>
+        </div>
+      </details>
+      <p class="status" id="status"></p>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <label>Buat alias (dot trick)</label>
+      <div class="gen">
+        <div class="f">
+          <label for="genCount" style="margin-bottom:3px">Alias per email</label>
+          <input id="genCount" type="number" min="1" max="200" step="1" value="3" inputmode="numeric">
+        </div>
+        <button type="button" class="btn btn-green" id="btnGenAll">Buat untuk semua akun</button>
+      </div>
+      <p class="hint">Contoh: <code>contoh@outlook.com</code> dengan jumlah 3 menjadi 3 alias seperti <code>contoh+k3x9q@outlook.com</code>. Kode 5 karakter acak (huruf kecil dan angka), tidak pernah kembar. Klik lagi untuk menambah alias baru. Tombol <b>Buat</b> di tiap akun memakai jumlah yang sama.</p>
+      <div class="row">
+        <button type="button" class="btn btn-gray" id="btnExportAlias">Ekspor alias (1 per baris)</button>
+        <button type="button" class="btn btn-gray" id="btnExportAliasRR">Ekspor alias (berurut berpasangan)</button>
+        <button type="button" class="btn btn-gray" id="btnExportFull">Ekspor alias + token</button>
+        <button type="button" class="btn btn-gray" id="btnExportFullRR">Ekspor alias + token (berurut berpasangan)</button>
+        <button type="button" class="btn btn-gray" id="btnExportCsv">Ekspor CSV</button>
+        <button type="button" class="btn btn-gray" id="btnExportBase">Ekspor akun basis</button>
+      </div>
+      <p class="hint"><b>Ekspor alias</b>: teks, satu alias per baris. <b>Alias + token</b>: format sama seperti ekspor Impor (<code>alias|password|refresh_token|client_id</code>). Kedua ekspor biasa ini urutannya sama, jadi baris ke-N di keduanya adalah alias yang sama. <b>CSV</b>: kolom alias, base_email, password, refresh_token, client_id. <b>Akun basis</b>: salinan cadangan token terbaru.</p>
+      <p class="hint"><b>Ekspor alias (berurut berpasangan)</b> dan <b>Ekspor alias + token (berurut berpasangan)</b> memakai urutan yang sama, jadi baris ke-N di kedua file adalah alias yang sama. Urutannya bergiliran antar email: alias ke-1 dari tiap email dulu, lalu alias ke-2 dari tiap email, dan seterusnya (email yang aliasnya sudah habis dilewati). Contoh: email A punya A1, A2, email B punya B1, B2, email C punya C1, C2, hasilnya <code>A1, B1, C1, A2, B2, C2</code>. Urutannya selalu sama dan dihitung dari daftar yang ada sekarang, jadi kalau alias ditambah atau dihapus, ekspor ulang kedua file. Urutan data di halaman tidak berubah.</p>
+      <div class="row">
+        <button type="button" class="btn btn-gray" id="btnCheckAll">Cek OTP semua</button>
+        <button type="button" class="btn btn-red" id="btnClearAlias">Hapus semua alias</button>
+        <button type="button" class="btn btn-red" id="btnClear">Hapus semua</button>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <label>Akun basis dan alias <span id="count"></span></label>
+      <div class="list" id="list"><div class="empty">Belum ada akun. Pilih file untuk impor.</div></div>
+    </div>
+  </div>
+
+  <script src="/js/tokens.js"></script>
+  <script src="/js/outlook.js"></script>
+  <script src="/js/dotstore.js"></script>
+  <script>
+  (function () {
+    const els = {
+      paste: document.getElementById("paste"),
+      status: document.getElementById("status"),
+      list: document.getElementById("list"),
+      count: document.getElementById("count"),
+      btnImport: document.getElementById("btnImport"),
+      btnCheckAll: document.getElementById("btnCheckAll"),
+      btnClear: document.getElementById("btnClear"),
+      btnClearAlias: document.getElementById("btnClearAlias"),
+      btnGenAll: document.getElementById("btnGenAll"),
+      genCount: document.getElementById("genCount"),
+      drop: document.getElementById("drop"),
+      btnPick: document.getElementById("btnPick"),
+      file: document.getElementById("file")
+    };
+    const ALLOWED_EXT = { txt: true, csv: true, tsv: true };
+    const open = {};
+    const checking = {};
+
+    function setStatus(msg, kind) {
+      els.status.textContent = msg || "";
+      els.status.className = "status" + (kind ? " " + kind : "");
+    }
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmt(iso) { try { return SunOutlook.formatTime(iso); } catch (e) { return iso || ""; } }
+    function genN() {
+      const n = Math.floor(Number(els.genCount.value));
+      return Number.isFinite(n) && n >= 1 ? Math.min(n, 200) : 0;
+    }
+
+    function aliasLine(x) {
+      let meta;
+      if (x.last_otp) meta = '<span class="otp">' + esc(x.last_otp) + "</span> · " + esc(x.last_subject || "") + (x.last_at ? " · " + esc(fmt(x.last_at)) : "");
+      else if (x.last_error) meta = '<span class="badge err">' + esc(x.last_error) + "</span>";
+      else if (x.last_check) meta = '<span class="badge wait">Belum ada surat OTP untuk alias ini</span>';
+      else meta = '<span class="badge wait">Belum dicek</span>';
+      return '<div class="alias" data-alias="' + esc(x.alias) + '">' +
+        '<div style="min-width:0"><div class="a-email">' + esc(x.alias) + '</div><div class="a-meta">' + meta + "</div></div>" +
+        '<div class="row" style="margin:0;flex-shrink:0">' +
+        '<button type="button" class="btn btn-green btn-xs" data-act="cek-alias">Cek OTP</button>' +
+        '<button type="button" class="btn btn-gray btn-xs" data-act="salin">Salin</button>' +
+        '<button type="button" class="btn btn-red btn-xs" data-act="hapus-alias">Hapus</button>' +
+        "</div></div>";
+    }
+
+    function render() {
+      const bases = SunDot.loadBases();
+      const aliases = SunDot.loadAliases();
+      els.count.textContent = bases.length ? "(" + bases.length + " basis, " + aliases.length + " alias)" : "";
+      if (!bases.length) {
+        els.list.innerHTML = '<div class="empty">Belum ada akun. Pilih file untuk impor.</div>';
+        return;
+      }
+      els.list.innerHTML = bases.map((a) => {
+        const mine = aliases.filter((x) => x.base.toLowerCase() === a.email.toLowerCase());
+        const renewed = a.token_renewed_at ? "Token diperbarui: " + esc(fmt(new Date(a.token_renewed_at).toISOString())) : "Token belum pernah diperbarui di sini";
+        const err = a.last_error ? ' · <span class="badge err">' + esc(a.last_error) + "</span>" : "";
+        return '<div class="acc" data-email="' + esc(a.email) + '">' +
+          '<div class="acc-top"><div class="email">' + esc(a.email) + '</div>' +
+          '<div class="row" style="margin:0">' +
+          '<button type="button" class="btn btn-green btn-xs" data-act="buat">Buat</button>' +
+          '<button type="button" class="btn btn-gray btn-xs" data-act="cek">Cek OTP</button>' +
+          '<button type="button" class="btn btn-red btn-xs" data-act="hapus">Hapus</button>' +
+          "</div></div>" +
+          '<div class="meta">' + mine.length + " alias" + err + "</div>" +
+          '<div class="renewed">' + renewed + "</div>" +
+          (mine.length ? '<div class="alias-list">' + mine.map(aliasLine).join("") + "</div>" : "") +
+          "</div>";
+      }).join("");
+    }
+
+    function stamp() {
+      const d = new Date(), p = (n) => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    }
+    function download(filename, text, type) {
+      const blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function exportWith(kind) {
+      const n = SunDot.loadAliases().length;
+      if (kind !== "base" && !n) { setStatus("Belum ada alias. Buat dulu.", "err"); return; }
+      if (kind === "base" && !SunDot.loadBases().length) { setStatus("Belum ada akun basis.", "err"); return; }
+      if (kind === "alias") { download("sunoutlook-dot-alias-" + stamp() + ".txt", SunDot.exportAliasList() + "\n"); setStatus("Diekspor " + n + " alias.", "ok"); }
+      else if (kind === "full") { download("sunoutlook-dot-alias-token-" + stamp() + ".txt", SunDot.exportAliasFull() + "\n"); setStatus("Diekspor " + n + " alias + token.", "ok"); }
+      else if (kind === "aliasrr") { download("sunoutlook-dot-alias-berpasangan-" + stamp() + ".txt", SunDot.exportAliasListRR() + "\n"); setStatus("Diekspor " + n + " alias (berurut berpasangan dengan file alias + token).", "ok"); }
+      else if (kind === "fullrr") { download("sunoutlook-dot-alias-token-berpasangan-" + stamp() + ".txt", SunDot.exportAliasFullRR() + "\n"); setStatus("Diekspor " + n + " alias + token (berurut berpasangan dengan file alias).", "ok"); }
+      else if (kind === "csv") { download("sunoutlook-dot-alias-" + stamp() + ".csv", SunDot.exportAliasCsv() + "\n", "text/csv;charset=utf-8"); setStatus("Diekspor " + n + " alias (CSV).", "ok"); }
+      else { download("sunoutlook-dot-basis-" + stamp() + ".txt", SunDot.exportBasesText() + "\n"); setStatus("Diekspor akun basis (token terbaru).", "ok"); }
+    }
+
+    function importText(text, label) {
+      const { accounts, errors } = SunTokens.parseAccounts(text);
+      if (!accounts.length) {
+        setStatus(errors.length ? "Tidak ada baris yang bisa diimpor" + (label ? " dari " + label : "") + ". Cek formatnya." : (label ? "File kosong atau format tidak dikenali." : "Tempel data akun dulu."), "err");
+        return false;
+      }
+      // Alamat dengan +kode dikembalikan ke email basis.
+      const fixed = accounts.map((a) => Object.assign({}, a, { email: SunDot.baseOfAliasString(a.email) || a.email }));
+      const r = SunDot.upsertBases(fixed);
+      const skip = errors.length ? " · " + errors.length + " baris dilewati" : "";
+      setStatus("Impor selesai" + (label ? " dari " + label : "") + ": " + accounts.length + " akun terbaca, " + r.added + " baru, " + r.updated + " diperbarui, total " + r.accounts.length + skip + ".", "ok");
+      render();
+      return true;
+    }
+    function doImport() { if (importText(els.paste.value)) els.paste.value = ""; }
+    function extOf(name) { const m = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ""; }
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => { let s = String(r.result || ""); if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1); resolve(s); };
+        r.onerror = () => reject(new Error("Gagal membaca file"));
+        r.readAsText(file);
+      });
+    }
+    async function importFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      for (const file of files) {
+        const ext = extOf(file.name);
+        if (ext && !ALLOWED_EXT[ext]) { setStatus("File harus .txt, .csv, atau .tsv.", "err"); continue; }
+        try { setStatus("Membaca " + file.name + "…"); importText(await readFileAsText(file), file.name); }
+        catch (e) { setStatus(e.message || "Gagal membaca file.", "err"); }
+      }
+      if (els.file) els.file.value = "";
+    }
+
+    function generate(baseEmail) {
+      const n = genN();
+      if (!n) { setStatus("Isi jumlah alias per email (1 atau lebih).", "err"); return 0; }
+      const r = SunDot.generateAliases(baseEmail, n);
+      if (r.error && !r.added.length) { setStatus(r.error, "err"); return 0; }
+      return r.added.length;
+    }
+
+    function goLogin() {
+      setStatus("Sesi login habis (24 jam). Mengarahkan ke halaman masuk… Data tetap tersimpan, lalu klik Cek OTP lagi.", "err");
+      setTimeout(function () { location.href = "/login.html?next=" + encodeURIComponent("/dot"); }, 1500);
+    }
+
+    // Baca kotak masuk basis sekali, bagikan hasilnya ke semua alias milik basis itu.
+    async function checkBase(baseEmail, onlyAlias) {
+      const key = baseEmail.toLowerCase();
+      if (checking[key]) return;
+      checking[key] = true;
+      try {
+        const rows = await SunDot.readBase(baseEmail);
+        const aliases = SunDot.loadAliases().filter((x) => x.base.toLowerCase() === key);
+        const target = onlyAlias ? aliases.filter((x) => x.alias.toLowerCase() === onlyAlias.toLowerCase()) : aliases;
+        let hasInfo = rows.some((r) => r.to && r.to.length);
+        let found = 0;
+        target.forEach((x) => {
+          const f = SunDot.filterRowsForAlias(rows, x.alias, baseEmail, aliases.length);
+          const hit = f.rows.find((r) => r.otp);
+          const patch = { last_check: Date.now(), last_error: "" };
+          if (hit) {
+            Object.assign(patch, { last_otp: hit.otp, last_subject: hit.subject, last_at: hit.received });
+            found += 1;
+          }
+          SunDot.updateAlias(x.alias, patch);
+        });
+        open[key] = rows;
+        return { found: found, hasInfo: hasInfo, total: target.length };
+      } finally { checking[key] = false; }
+    }
+
+    async function checkOne(baseEmail, onlyAlias) {
+      setStatus("Membaca inbox " + baseEmail + "…");
+      try {
+        const r = await checkBase(baseEmail, onlyAlias);
+        if (r) {
+          setStatus("Selesai: " + r.found + " dari " + r.total + " alias punya OTP.", r.found ? "ok" : "");
+        }
+      } catch (e) {
+        if (e && e.sessionExpired) { render(); goLogin(); return; }
+        SunDot.updateBase(baseEmail, { last_error: e.message || "Gagal membaca inbox." });
+        setStatus(e.message || "Gagal membaca inbox.", "err");
+      }
+      render();
+    }
+
+    async function checkAll() {
+      const bases = SunDot.loadBases();
+      if (!bases.length) { setStatus("Belum ada akun.", "err"); return; }
+      els.btnCheckAll.disabled = true;
+      let ok = 0, fail = 0;
+      for (const b of bases) {
+        setStatus("Membaca " + b.email + " (" + (ok + fail + 1) + "/" + bases.length + ")…");
+        try { await checkBase(b.email); ok += 1; }
+        catch (e) {
+          if (e && e.sessionExpired) { els.btnCheckAll.disabled = false; render(); goLogin(); return; }
+          SunDot.updateBase(b.email, { last_error: e.message || "Gagal membaca inbox." });
+          fail += 1;
+        }
+        render();
+      }
+      setStatus("Selesai cek: " + ok + " akun terbaca, " + fail + " gagal, dari " + bases.length + " akun.", fail && !ok ? "err" : "ok");
+      els.btnCheckAll.disabled = false;
+    }
+
+    function copyText(t) {
+      if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+      const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {} ta.remove(); return Promise.resolve();
+    }
+
+    els.btnImport.addEventListener("click", doImport);
+    function openPicker(ev) { if (ev) ev.preventDefault(); if (els.file) els.file.click(); }
+    els.btnPick.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openPicker(e); });
+    els.drop.addEventListener("click", (e) => { if (e.target.closest("button, input")) return; openPicker(e); });
+    els.drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") openPicker(e); });
+    ["dragenter", "dragover"].forEach((ev) => els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.add("drag"); }));
+    ["dragleave", "drop"].forEach((ev) => els.drop.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "dragleave") els.drop.classList.remove("drag"); }));
+    els.drop.addEventListener("drop", (e) => { els.drop.classList.remove("drag"); const f = e.dataTransfer && e.dataTransfer.files; if (f && f.length) importFiles(f); });
+    els.file.addEventListener("change", () => importFiles(els.file.files));
+    els.btnCheckAll.addEventListener("click", checkAll);
+    document.getElementById("btnExportAlias").addEventListener("click", () => exportWith("alias"));
+    document.getElementById("btnExportFull").addEventListener("click", () => exportWith("full"));
+    document.getElementById("btnExportFullRR").addEventListener("click", () => exportWith("fullrr"));
+    document.getElementById("btnExportAliasRR").addEventListener("click", () => exportWith("aliasrr"));
+    document.getElementById("btnExportCsv").addEventListener("click", () => exportWith("csv"));
+    document.getElementById("btnExportBase").addEventListener("click", () => exportWith("base"));
+    els.btnGenAll.addEventListener("click", () => {
+      const bases = SunDot.loadBases();
+      if (!bases.length) { setStatus("Impor akun basis dulu.", "err"); return; }
+      let total = 0;
+      bases.forEach((b) => { total += generate(b.email); });
+      if (total) setStatus("Dibuat " + total + " alias baru untuk " + bases.length + " akun.", "ok");
+      render();
+    });
+    els.btnClearAlias.addEventListener("click", () => {
+      if (!SunDot.loadAliases().length) return;
+      if (!confirm("Hapus semua alias? Akun basis tetap ada.")) return;
+      SunDot.loadBases().forEach((b) => SunDot.removeAliasesOfBase(b.email));
+      setStatus("Semua alias dihapus.", "ok");
+      render();
+    });
+    els.btnClear.addEventListener("click", () => {
+      if (!SunDot.loadBases().length && !SunDot.loadAliases().length) return;
+      if (!confirm("Hapus semua akun basis dan alias dari browser ini?")) return;
+      SunDot.clearAll();
+      for (const k of Object.keys(open)) delete open[k];
+      setStatus("Semua akun dan alias dihapus dari browser ini.", "ok");
+      render();
+    });
+    els.list.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-act");
+      const al = btn.closest(".alias");
+      const box = btn.closest(".acc");
+      const email = box && box.getAttribute("data-email");
+      if (!email) return;
+      if (act === "hapus") {
+        SunDot.removeBase(email); delete open[email.toLowerCase()];
+        setStatus("Dihapus: " + email + " dan alias-nya.", "ok"); render();
+      } else if (act === "buat") {
+        const n = generate(email);
+        if (n) setStatus("Dibuat " + n + " alias baru untuk " + email + ".", "ok");
+        render();
+      } else if (act === "cek") {
+        checkOne(email);
+      } else if (al && act === "cek-alias") {
+        checkOne(email, al.getAttribute("data-alias"));
+      } else if (al && act === "salin") {
+        const a = al.getAttribute("data-alias");
+        copyText(a).then(() => setStatus("Disalin: " + a, "ok"));
+      } else if (al && act === "hapus-alias") {
+        SunDot.removeAlias(al.getAttribute("data-alias")); render();
+      }
+    });
+    render();
+  })();
+  </script>
+</body>
+</html>

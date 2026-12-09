@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SunOutlook · VSPhone</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0;
+      --muted:#94a3b8; --green:#22c55e; --green-dim:#16a34a; --danger:#f87171; --warn:#fbbf24;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--text);
+      font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    }
+    .wrap { max-width:820px; margin:0 auto; padding:16px 14px 28px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo-mark {
+      width:32px; height:32px; border-radius:8px; background:var(--green);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    h1 { font-size:1.25rem; margin:0; font-weight:800; }
+    h1 .mail { color:var(--green); }
+    .sub { color:var(--muted); font-size:0.85rem; margin:6px 0 12px; }
+    .nav { display:flex; gap:8px; margin:0 0 12px; flex-wrap:wrap; }
+    .nav a {
+      color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700;
+      border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px;
+    }
+    .nav a.on { background:#166534; color:#fff; }
+    .panel {
+      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px;
+      margin-bottom:10px;
+    }
+    label { display:block; font-size:0.78rem; font-weight:700; color:#cbd5e1; margin:0 0 6px; }
+    textarea, input, select {
+      width:100%; background:#0f172a; color:var(--text); border:1px solid var(--line);
+      border-radius:8px; padding:8px 10px; font:13px/1.4 ui-monospace,Menlo,monospace;
+    }
+    textarea#ids, textarea#emails { min-height:88px; resize:vertical; }
+    textarea#scriptOut { min-height:110px; resize:vertical; font-size:11px; line-height:1.35; }
+    .hint { color:var(--muted); font-size:0.75rem; margin:6px 0 0; line-height:1.4; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+    .toolbar {
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+      background:var(--bg); padding:8px 0 10px; margin:0 0 10px;
+    }
+    .toolbar.sticky {
+      position:sticky; top:0; z-index:8; border-bottom:1px solid var(--line);
+    }
+    .toolbar .btn { padding:10px 14px; font-size:0.88rem; }
+    .grow { flex:1; min-width:160px; }
+    .btn {
+      border:0; border-radius:8px; padding:8px 12px; font-weight:700; font-size:0.82rem; cursor:pointer;
+    }
+    .btn:disabled { opacity:.5; cursor:default; }
+    .btn-green { background:var(--green); color:#052e16; }
+    .btn-green:hover:not(:disabled) { background:var(--green-dim); }
+    .btn-gray { background:#334155; color:#e2e8f0; }
+    .btn-blue { background:#1d4ed8; color:#dbeafe; }
+    .btn-red { background:#7f1d1d; color:#fecaca; }
+    .btn-xs { padding:4px 8px; font-size:0.7rem; }
+    .status { font-size:0.8rem; margin:8px 0 0; color:#cbd5e1; min-height:1.2em; }
+    .status.err { color:var(--danger); }
+    .status.ok { color:#86efac; }
+    .counts { font-size:0.75rem; color:var(--muted); margin:8px 0 0; }
+    .tbl-wrap { overflow:auto; margin-top:8px; max-height:340px; }
+    table { width:100%; border-collapse:collapse; font-size:0.78rem; }
+    th, td { text-align:left; padding:6px 6px; border-bottom:1px solid #334155; vertical-align:middle; }
+    th { color:#94a3b8; font-size:0.7rem; font-weight:700; }
+    td.id { font:700 0.72rem ui-monospace,Menlo,monospace; color:#e2e8f0; white-space:nowrap; }
+    td.id .name { display:block; color:#94a3b8; font-weight:600; font-size:0.68rem; }
+    td select { padding:4px 6px; font-size:0.72rem; min-width:140px; }
+    .otp { font:700 0.85rem ui-monospace,Menlo,monospace; color:#86efac; cursor:pointer; }
+    .st.ready { color:#86efac; font-weight:700; }
+    .st.wait { color:var(--warn); font-weight:700; }
+    .st.err { color:var(--danger); font-weight:700; }
+    .empty { color:var(--muted); font-size:0.8rem; padding:8px 0; }
+    .adb-cmd { background:#0f172a; border:1px solid #334155; border-radius:4px; padding:1px 5px; cursor:pointer; white-space:nowrap; display:inline-block; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16v11H4z"/><path d="M4 8l8 6 8-6"/></svg>
+      </div>
+      <h1>Sun<span class="mail">Outlook</span></h1>
+    </div>
+    <p class="sub">VSPhone — tempel Android ID, pasang email dari tab Impor, cek OTP, salin skrip ADB.</p>
+    <div class="nav">
+      <a href="/">Impor</a>
+      <a href="/grup">Kontrol Grup</a>
+      <a href="/alur">Alur</a>
+      <a class="on" href="/vsphone">VSPhone</a>
+      <a href="/layar">Layar</a>
+    </div>
+
+    <div class="toolbar sticky">
+      <button type="button" class="btn btn-green" id="btnCheckAll">Cek OTP semua</button>
+      <button type="button" class="btn btn-gray" id="btnEmailScript">Salin skrip Email</button>
+      <button type="button" class="btn btn-blue" id="btnOtpScript">Salin skrip OTP</button>
+    </div>
+
+    <div class="panel">
+      <label for="emails">Email Outlook</label>
+      <textarea id="emails" placeholder="Contoh:&#10;contoh1@outlook.com&#10;contoh2@outlook.com" spellcheck="false" autocomplete="off"></textarea>
+      <p class="hint" id="emailHint">Tempel email, satu per baris. Harus sudah ada di tab Impor. Dipasangkan ke Android ID sesuai urutan (bisa juga dipilih di tabel).</p>
+    </div>
+
+    <div class="panel">
+      <label for="ids">Android ID</label>
+      <textarea id="ids" placeholder="Contoh:&#10;HP 1#&#10;2c05d2c8584f6d7b&#10;HP 2#&#10;a1b2c3d4e5f67890" spellcheck="false" autocomplete="off"></textarea>
+      <p class="hint">Satu perangkat: baris nama yang berakhiran <b>#</b>, lalu baris hex. Boleh juga hex saja, satu per baris. Ambil ID: <code class="adb-cmd" id="copyIdCmd" title="Ketuk untuk menyalin">settings get secure android_id</code></p>
+      <p class="counts">ID: <span id="cid">0</span> · Email: <span id="cem">0</span> · OTP siap: <span id="cotp">0</span></p>
+      <div class="row">
+        <button type="button" class="btn btn-green" id="btnCheckAll2">Cek OTP semua</button>
+      </div>
+      <p class="status" id="status"></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>Android ID</th><th>Email</th><th>OTP</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty">Belum ada Android ID. Tempel daftar Android ID, lalu pasang email dari tab Impor.</div>
+    </div>
+
+    <div class="panel" id="scriptPanel">
+      <label for="scriptOut">Skrip ADB</label>
+      <textarea id="scriptOut" readonly placeholder="Skrip Email atau skrip OTP (case/esac) akan muncul di sini."></textarea>
+      <p class="hint" id="scriptHint">Skrip Email mengetik alamat yang sudah dipasang. Skrip OTP mengetik OTP yang tampil di tabel (setelah Cek OTP).</p>
+    </div>
+  </div>
+
+  <script src="/js/tokens.js"></script>
+  <script src="/js/outlook.js"></script>
+  <script>
+  (function () {
+    const IDS_KEY = "sunoutlook_vsphone_ids_v1";
+    const MAP_KEY = "sunoutlook_vsphone_map_v1";
+    const SYNC_KEY = "sunoutlook_vsphone_sync_key_v1";
+    const STATE_KEY = "sunoutlook_vsphone_state_v1";
+    const EMAILS_KEY = "sunoutlook_vsphone_emails_v1";
+
+    const els = {
+      ids: document.getElementById("ids"),
+      emails: document.getElementById("emails"),
+      emailHint: document.getElementById("emailHint"),
+      tb: document.getElementById("tb"),
+      empty: document.getElementById("empty"),
+      status: document.getElementById("status"),
+      cid: document.getElementById("cid"),
+      cem: document.getElementById("cem"),
+      cotp: document.getElementById("cotp"),
+      scriptOut: document.getElementById("scriptOut"),
+      scriptHint: document.getElementById("scriptHint"),
+      btnCheckAll: document.getElementById("btnCheckAll"),
+      btnCheckAll2: document.getElementById("btnCheckAll2"),
+      btnEmailScript: document.getElementById("btnEmailScript"),
+      btnOtpScript: document.getElementById("btnOtpScript"),
+      copyIdCmd: document.getElementById("copyIdCmd")
+    };
+
+    function setStatus(msg, kind) {
+      els.status.textContent = msg || "";
+      els.status.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+    }
+
+    function randomKey() {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      const arr = new Uint8Array(20);
+      crypto.getRandomValues(arr);
+      let s = "";
+      for (let i = 0; i < arr.length; i++) s += chars[arr[i] % chars.length];
+      return s;
+    }
+
+    function hiddenSyncKey() {
+      let k = (localStorage.getItem(SYNC_KEY) || "").trim();
+      if (!/^[A-Za-z0-9]{16,32}$/.test(k)) {
+        k = randomKey();
+        localStorage.setItem(SYNC_KEY, k);
+      }
+      return k;
+    }
+
+    function parseAndroidIds(text) {
+      const lines = String(text || "").split(/\r?\n/).map((s) => s.trim());
+      const out = [];
+      const seen = new Set();
+      let pending = "";
+      const hex = /^[a-fA-F0-9]{10,32}$/;
+      const same = /^(.{0,40}?)#\s*([a-fA-F0-9]{10,32})$/;
+      function add(id, name) {
+        const kid = String(id).toLowerCase();
+        if (seen.has(kid)) return;
+        seen.add(kid);
+        out.push({ id: kid, name: (name || "").trim() });
+      }
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+        const m = line.match(same);
+        if (m && m[2] && m[1] !== "") {
+          add(m[2], m[1]);
+          pending = "";
+          continue;
+        }
+        if (line.endsWith("#")) {
+          pending = line.slice(0, -1).trim();
+          continue;
+        }
+        if (hex.test(line)) {
+          add(line, pending);
+          pending = "";
+        }
+      }
+      return out;
+    }
+
+    function vaultEmails() {
+      return (window.SunTokens ? SunTokens.loadVault() : []).map((a) => a.email).filter(Boolean);
+    }
+
+    function vaultLookup() {
+      const map = new Map();
+      vaultEmails().forEach((em) => map.set(em.toLowerCase(), em));
+      return map;
+    }
+
+    function parseEmailLines(text) {
+      return String(text || "").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && s.indexOf("@") !== -1);
+    }
+
+    function applyEmailListToMap() {
+      const list = rows();
+      const lines = parseEmailLines(els.emails.value);
+      const lookup = vaultLookup();
+      const map = loadMap();
+      list.forEach((r, i) => {
+        const raw = lines[i] || "";
+        if (!raw) {
+          map[r.id] = "";
+          return;
+        }
+        map[r.id] = lookup.get(raw.toLowerCase()) || raw;
+      });
+      saveMap(map);
+      return lines;
+    }
+
+    function fillEmailsFromMap() {
+      const list = rows();
+      const map = loadMap();
+      const lines = list.map((r) => map[r.id] || "");
+      while (lines.length && !lines[lines.length - 1]) lines.pop();
+      const next = lines.join("\n");
+      if ((els.emails.value || "").trim() !== next) {
+        els.emails.value = next;
+        localStorage.setItem(EMAILS_KEY, els.emails.value);
+      }
+    }
+
+    function updateEmailHint() {
+      const n = vaultEmails().length;
+      const lines = parseEmailLines(els.emails ? els.emails.value : "");
+      const lookup = vaultLookup();
+      const unknown = lines.filter((em) => !lookup.has(em.toLowerCase())).length;
+      let msg = "Tempel email, satu per baris. Harus sudah ada di tab Impor. Dipasangkan ke Android ID sesuai urutan (bisa juga dipilih di tabel).";
+      if (!n) msg = "Belum ada akun di tab Impor. Impor token dulu, baru tempel email di sini.";
+      else msg += " " + n + " akun siap di Impor.";
+      if (unknown) msg += " " + unknown + " email belum ada di Impor.";
+      if (els.emailHint) els.emailHint.textContent = msg;
+    }
+
+    function loadMap() {
+      const raw = loadJson(MAP_KEY, {});
+      return raw && typeof raw === "object" ? raw : {};
+    }
+
+    function loadState() {
+      const raw = loadJson(STATE_KEY, {});
+      return raw && typeof raw === "object" ? raw : {};
+    }
+
+    function saveMap(map) { saveJson(MAP_KEY, map); }
+    function saveState(st) { saveJson(STATE_KEY, st); }
+
+    function rows() {
+      return parseAndroidIds(els.ids.value);
+    }
+
+    function originBase() {
+      if (location && location.origin && /^https?:/.test(location.origin) && location.hostname !== "127.0.0.1") {
+        return location.origin;
+      }
+      return "https://sunoutlook.vercel.app";
+    }
+
+    function shSingle(s) {
+      return String(s || "").replace(/'/g, "'\\''");
+    }
+
+    function buildEmailScript() {
+      const list = rows();
+      const map = loadMap();
+      let out = "sleep 2\n";
+      out += "ID=$(cmd settings get secure android_id 2>/dev/null || settings get secure android_id)\n";
+      out += "case \"$ID\" in\n";
+      let n = 0;
+      list.forEach((r) => {
+        const email = (map[r.id] || "").trim();
+        if (!email) return;
+        out += "  " + r.id + ") input text '" + shSingle(email) + "' ;;\n";
+        n += 1;
+      });
+      out += "  *)\n";
+      out += "    echo \"Unknown Android ID: $ID\"\n";
+      out += "    ;;\n";
+      out += "esac\n";
+      return { text: out, count: n };
+    }
+
+    function buildOtpScript() {
+      const list = rows();
+      const st = loadState();
+      let out = "sleep 2\n";
+      out += "ID=$(cmd settings get secure android_id 2>/dev/null || settings get secure android_id)\n";
+      out += "case \"$ID\" in\n";
+      let n = 0;
+      list.forEach((r) => {
+        const otp = ((st[r.id] || {}).otp || "").trim();
+        if (!otp) return;
+        out += "  " + r.id + ") input text '" + shSingle(otp) + "' ;;\n";
+        n += 1;
+      });
+      out += "  *)\n";
+      out += "    echo \"Unknown Android ID: $ID\"\n";
+      out += "    ;;\n";
+      out += "esac\n";
+      return { text: out, count: n };
+    }
+
+    function copyText(text, okMsg) {
+      const done = () => setStatus(okMsg || "Disalin.", "ok");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallback());
+      } else fallback();
+      function fallback() {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); }
+        catch (e) { setStatus("Gagal menyalin. Salin manual dari kotak skrip.", "err"); }
+        ta.remove();
+      }
+    }
+
+    function render() {
+      const list = rows();
+      const emails = vaultEmails();
+      const map = loadMap();
+      const st = loadState();
+      els.cid.textContent = String(list.length);
+      let cem = 0, cotp = 0;
+      if (!list.length) {
+        els.tb.innerHTML = "";
+        els.empty.style.display = "";
+      } else {
+        els.empty.style.display = "none";
+        els.tb.innerHTML = list.map((r) => {
+          const email = map[r.id] || "";
+          if (email) cem += 1;
+          const rec = st[r.id] || {};
+          if (rec.otp) cotp += 1;
+          let opts = '<option value="">— pilih email —</option>';
+          const seen = {};
+          emails.forEach((em) => {
+            seen[em.toLowerCase()] = true;
+            opts += '<option value="' + esc(em) + '"' + (em.toLowerCase() === email.toLowerCase() ? " selected" : "") + ">" + esc(em) + "</option>";
+          });
+          if (email && !seen[email.toLowerCase()]) {
+            opts += '<option value="' + esc(email) + '" selected>' + esc(email) + " (tidak di vault)</option>";
+          }
+          let stHtml = '<span class="st wait">Belum dicek</span>';
+          if (rec.error) stHtml = '<span class="st err">' + esc(rec.error) + "</span>";
+          else if (rec.otp) stHtml = '<span class="st ready">READY</span>';
+          else if (rec.checked) stHtml = '<span class="st wait">Inbox terbaca, OTP belum ketemu</span>';
+          else if (email) stHtml = '<span class="st wait">WAITING</span>';
+          const otpHtml = rec.otp
+            ? '<span class="otp" data-act="copy-otp" title="Salin OTP">' + esc(rec.otp) + "</span>"
+            : "—";
+          const name = r.name ? '<span class="name">' + esc(r.name) + "</span>" : "";
+          return '<tr data-id="' + esc(r.id) + '">' +
+            '<td class="id">' + name + esc(r.id) + "</td>" +
+            '<td><select data-act="email">' + opts + "</select></td>" +
+            "<td>" + otpHtml + "</td>" +
+            "<td>" + stHtml + "</td>" +
+            '<td><button type="button" class="btn btn-green btn-xs" data-act="cek">Cek OTP</button></td>' +
+            "</tr>";
+        }).join("");
+      }
+      els.cem.textContent = String(cem);
+      els.cotp.textContent = String(cotp);
+      updateEmailHint();
+    }
+
+    async function pushSync(items) {
+      const k = hiddenSyncKey();
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "adb_put", k: k, items: items })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || "Gagal menyimpan ke sinkron.");
+      return data;
+    }
+
+    async function checkOne(id, quiet) {
+      const map = loadMap();
+      const email = (map[id] || "").trim();
+      const st = loadState();
+      if (!email) {
+        st[id] = { error: "Pilih email dulu", otp: "", checked: false };
+        saveState(st);
+        if (!quiet) setStatus("Pilih email Outlook untuk " + id + " dulu.", "err");
+        render();
+        return { ok: false, skipped: true };
+      }
+      if (!window.SunOutlook || !SunTokens.getAccount(email)) {
+        st[id] = { error: "Email belum diimpor", otp: "", checked: false };
+        saveState(st);
+        if (!quiet) setStatus("Email " + email + " belum ada di halaman Impor.", "err");
+        render();
+        return { ok: false };
+      }
+      if (!quiet) setStatus("Membaca inbox " + email + "…");
+      try {
+        const res = await SunOutlook.latestOtp(email);
+        const otp = res.otp || "";
+        st[id] = { error: "", otp: otp, checked: true, at: Date.now(), email: email };
+        saveState(st);
+        const now = Math.floor(Date.now() / 1000);
+        await pushSync({
+          [id]: { email: email, otp: otp, email_at: now, otp_at: otp ? now : 0, group: "vsphone" }
+        });
+        if (!quiet) {
+          setStatus(otp ? "OTP ditemukan untuk " + email + "." : "Inbox terbaca, OTP belum ketemu untuk " + email + ".", otp ? "ok" : "");
+        }
+        render();
+        return { ok: true, otp: otp };
+      } catch (e) {
+        st[id] = Object.assign({}, st[id] || {}, { error: e.message || "Gagal membaca inbox.", checked: false });
+        saveState(st);
+        if (!quiet) setStatus(e.message || "Gagal membaca inbox.", "err");
+        render();
+        return { ok: false };
+      }
+    }
+
+    async function checkAll() {
+      const list = rows();
+      if (!list.length) { setStatus("Tempel Android ID dulu.", "err"); return; }
+      const buttons = [els.btnCheckAll, els.btnCheckAll2].filter(Boolean);
+      buttons.forEach((b) => { b.disabled = true; });
+      let ok = 0, fail = 0, hit = 0, skipped = 0;
+      for (let i = 0; i < list.length; i++) {
+        setStatus("Membaca " + (list[i].name || list[i].id) + " (" + (i + 1) + "/" + list.length + ")…");
+        const r = await checkOne(list[i].id, true);
+        if (r.ok) { ok += 1; if (r.otp) hit += 1; }
+        else fail += 1;
+        if (r && r.skipped) skipped += 1;
+      }
+      setStatus("Selesai cek semua: " + hit + " ada OTP, " + fail + " gagal, dari " + list.length + " HP.", fail && !hit ? "err" : "ok");
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+
+    els.ids.value = localStorage.getItem(IDS_KEY) || "";
+    els.emails.value = localStorage.getItem(EMAILS_KEY) || "";
+    if (!els.emails.value) fillEmailsFromMap();
+    else applyEmailListToMap();
+    hiddenSyncKey();
+
+    els.ids.addEventListener("input", () => {
+      localStorage.setItem(IDS_KEY, els.ids.value);
+      applyEmailListToMap();
+      render();
+    });
+    els.emails.addEventListener("input", () => {
+      localStorage.setItem(EMAILS_KEY, els.emails.value);
+      applyEmailListToMap();
+      render();
+    });
+    els.copyIdCmd.addEventListener("click", () => copyText("settings get secure android_id", "Perintah Android ID disalin."));
+    if (els.btnCheckAll) els.btnCheckAll.addEventListener("click", checkAll);
+    if (els.btnCheckAll2) els.btnCheckAll2.addEventListener("click", checkAll);
+    els.btnEmailScript.addEventListener("click", () => {
+      const r = buildEmailScript();
+      if (!r.count) { setStatus("Pasang email dulu di tabel.", "err"); return; }
+      els.scriptOut.value = r.text;
+      els.scriptHint.textContent = "Skrip Email: case/esac, sleep 2. Statis, sesuai email yang terpasang sekarang.";
+      copyText(r.text, "Skrip Email disalin (" + r.count + " HP).");
+    });
+    els.btnOtpScript.addEventListener("click", () => {
+      const r = buildOtpScript();
+      if (!r.count) { setStatus("Cek OTP dulu supaya skrip berisi kode terbaru.", "err"); return; }
+      els.scriptOut.value = r.text;
+      els.scriptHint.textContent = "Skrip OTP: case/esac, sleep 2. Statis, sesuai OTP yang tampil di tabel sekarang.";
+      copyText(r.text, "Skrip OTP disalin (" + r.count + " HP).");
+    });
+    els.tb.addEventListener("change", (e) => {
+      const sel = e.target.closest("select[data-act=email]");
+      if (!sel) return;
+      const tr = sel.closest("tr");
+      const id = tr && tr.getAttribute("data-id");
+      if (!id) return;
+      const map = loadMap();
+      map[id] = sel.value || "";
+      saveMap(map);
+      fillEmailsFromMap();
+      render();
+    });
+    els.tb.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const tr = btn.closest("tr");
+      const id = tr && tr.getAttribute("data-id");
+      const act = btn.getAttribute("data-act");
+      if (act === "cek" && id) checkOne(id);
+      if (act === "copy-otp") copyText(btn.textContent, "OTP disalin.");
+    });
+
+    render();
+  })();
+  </script>
+</body>
+</html>

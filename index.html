@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AsanBot · Impor</title>
+  <style>
+    :root {
+      --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#e2e8f0;
+      --muted:#94a3b8; --green:#22c55e; --green-dim:#16a34a; --danger:#f87171; --warn:#fbbf24;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--text);
+      font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    }
+    .wrap { max-width:720px; margin:0 auto; padding:16px 14px 28px; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo-mark {
+      width:32px; height:32px; border-radius:8px; background:var(--green);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    h1 { font-size:1.25rem; margin:0; font-weight:800; }
+    h1 .mail { color:var(--green); }
+    .sub { color:var(--muted); font-size:0.85rem; margin:6px 0 12px; }
+    .nav { display:flex; gap:8px; margin:0 0 12px; }
+    .nav a {
+      color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700;
+      border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px;
+    }
+    .nav a.on { background:#166534; color:#fff; }
+    .panel {
+      background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px;
+    }
+    label { display:block; font-size:0.78rem; font-weight:700; color:#cbd5e1; margin:0 0 6px; }
+    textarea, input, select {
+      width:100%; background:#0f172a; color:var(--text); border:1px solid var(--line);
+      border-radius:8px; padding:8px 10px; font:13px/1.4 ui-monospace,Menlo,monospace;
+    }
+    textarea { min-height:110px; resize:vertical; }
+    .hint { color:var(--muted); font-size:0.75rem; margin:6px 0 0; line-height:1.4; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .btn {
+      border:0; border-radius:8px; padding:8px 12px; font-weight:700; font-size:0.82rem; cursor:pointer;
+    }
+    .btn:disabled { opacity:.5; cursor:default; }
+    .btn-green { background:var(--green); color:#052e16; }
+    .btn-green:hover:not(:disabled) { background:var(--green-dim); }
+    .btn-gray { background:#334155; color:#e2e8f0; }
+    .btn-red { background:#7f1d1d; color:#fecaca; }
+    .btn-xs { padding:4px 8px; font-size:0.7rem; }
+    .status { font-size:0.8rem; margin:8px 0 0; color:#cbd5e1; min-height:1.2em; }
+    .status.err { color:var(--danger); }
+    .status.ok { color:#86efac; }
+    .list { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+    .acc {
+      background:#0f172a; border:1px solid var(--line); border-radius:8px; padding:8px 9px;
+    }
+    .acc-top { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+    .email { font:700 0.8rem ui-monospace,Menlo,monospace; color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .meta { font-size:0.72rem; color:var(--muted); margin-top:4px; }
+    .renewed { font-size:0.68rem; color:#64748b; margin-top:3px; }
+    .otp { font:700 0.85rem ui-monospace,Menlo,monospace; color:#86efac; }
+    .otp-junk { display:inline-block; margin-left:5px; padding:0 5px; border-radius:999px; background:#3b2a0a; color:#fbbf24; font:700 0.62rem/1.5 system-ui,sans-serif; vertical-align:middle; }
+    .badge { font-size:0.68rem; font-weight:700; margin-left:6px; }
+    .badge.wait { color:var(--warn); }
+    .badge.err { color:var(--danger); }
+    .empty { color:var(--muted); font-size:0.8rem; padding:8px 0; }
+    .msg { margin-top:6px; font-size:0.72rem; color:#cbd5e1; border-top:1px dashed #334155; padding-top:6px; }
+    .msg + .msg { border-top:0; padding-top:2px; }
+
+    .drop {
+      border:1.5px dashed #166534; background:#052e16; border-radius:10px;
+      padding:16px 12px; text-align:center; cursor:pointer;
+    }
+    .drop:hover, .drop.drag {
+      border-color:var(--green); background:#064e2a;
+    }
+    .drop .title { font-weight:800; font-size:0.95rem; color:#bbf7d0; margin:0 0 4px; }
+    .drop .hint { margin:0 0 10px; }
+    .drop input[type=file] { display:none; }
+    details.secondary { margin-top:10px; }
+    details.secondary > summary {
+      cursor:pointer; color:#94a3b8; font-size:0.78rem; font-weight:700; list-style:none;
+    }
+    details.secondary > summary::-webkit-details-marker { display:none; }
+    details.secondary > summary::before { content:"▸ "; }
+    details.secondary[open] > summary::before { content:"▾ "; }
+    details.secondary[open] > summary { margin-bottom:8px; }
+    textarea { min-height:80px; }
+  </style>
+<link rel="stylesheet" href="/assets/asanbot.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#052e16" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16v11H4z"/><path d="M4 8l8 6 8-6"/></svg>
+      </div>
+      <h1>Asan<span class="mail">Bot</span></h1>
+    </div>
+    <p class="sub">Impor token sekali. OTP dibaca dari inbox tanpa buka Outlook. Token hanya disimpan di browser ini.</p>
+    <div class="nav">
+      <a class="on" href="/">Impor</a>
+      <a href="/grup">Kontrol Grup</a>
+      <a href="/alur">Alur</a>
+      <a href="/vsphone">VSPhone</a>
+      <a href="/layar">Layar</a>
+    <a href="/debug">Debug</a>
+      <a href="/dot">Import dot trick</a>
+      <a href="/debugdot">Debug dot trick</a>
+    </div>
+
+    <div class="panel">
+      <label>Impor dari file</label>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Pilih file untuk impor">
+        <p class="title">Pilih file atau jatuhkan di sini</p>
+        <p class="hint">File .txt, .csv, atau .tsv. Dibaca hanya di browser ini, tidak diunggah ke server.</p>
+        <button type="button" class="btn btn-green" id="btnPick">Pilih file</button>
+        <input id="file" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" />
+      </div>
+      <details class="secondary">
+        <summary>Atau tempel teks (opsional)</summary>
+        <label for="paste">Tempel akun (satu baris per email)</label>
+        <textarea id="paste" placeholder="email|password|refresh_token|client_id&#10;atau format Excel/tab, atau email----password----clientID----refreshToken" spellcheck="false" autocomplete="off"></textarea>
+        <p class="hint">Diterima: format bersih pakai tanda <code>|</code>, format referensi pakai <code>----</code>, atau tempelan Excel 9 kolom (Client ID yang terpecah seperti 4.00E+73 dirapikan otomatis).</p>
+        <div class="row">
+          <button type="button" class="btn btn-green" id="btnImport">Impor tempelan</button>
+        </div>
+      </details>
+      <div class="row">
+        <button type="button" class="btn btn-gray" id="btnCheckAll">Cek OTP semua</button>
+        <button type="button" class="btn btn-gray" id="btnExport">Ekspor Semua</button>
+        <button type="button" class="btn btn-red" id="btnClear">Hapus semua</button>
+      </div>
+      <p class="hint">Setiap kali token berhasil diperbarui, token baru otomatis disimpan di browser ini. Klik Ekspor Semua untuk mengunduh salinan cadangan (token terbaru).</p>
+      <p class="status" id="status"></p>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <label>Akun tersimpan <span id="count"></span></label>
+      <div class="list" id="list"><div class="empty">Belum ada akun. Tempel token lalu klik Impor.</div></div>
+    </div>
+  </div>
+
+  <script src="/js/tokens.js"></script>
+  <script src="/js/outlook.js"></script>
+  <script>
+  (function () {
+    const els = {
+      paste: document.getElementById("paste"),
+      status: document.getElementById("status"),
+      list: document.getElementById("list"),
+      count: document.getElementById("count"),
+      btnImport: document.getElementById("btnImport"),
+      btnCheckAll: document.getElementById("btnCheckAll"),
+      btnExport: document.getElementById("btnExport"),
+      btnClear: document.getElementById("btnClear"),
+      drop: document.getElementById("drop"),
+      btnPick: document.getElementById("btnPick"),
+      file: document.getElementById("file")
+    };
+    const ALLOWED_EXT = { txt: true, csv: true, tsv: true };
+    const open = {};
+
+    function setStatus(msg, kind) {
+      els.status.textContent = msg || "";
+      els.status.className = "status" + (kind ? " " + kind : "");
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function render() {
+      const accs = SunTokens.loadVault();
+      els.count.textContent = accs.length ? "(" + accs.length + ")" : "";
+      if (!accs.length) {
+        els.list.innerHTML = '<div class="empty">Belum ada akun. Pilih file untuk impor.</div>';
+        return;
+      }
+      els.list.innerHTML = accs.map((a) => {
+        const email = esc(a.email);
+        const renewed = a.token_renewed_at
+          ? "Token diperbarui: " + esc(SunOutlook.formatTime(new Date(a.token_renewed_at).toISOString()))
+          : "Token belum pernah diperbarui di sini";
+        let otpLine;
+        if (a.last_otp) {
+          otpLine = '<span class="otp">' + esc(a.last_otp) + '</span>' +
+            ((a.last_folder === "junk" || a.last_folder === "junkemail") ? '<span class="otp-junk">Junk</span>' : "") +
+            ' · ' + esc(a.last_subject || "") +
+            (a.last_at ? ' · ' + esc(SunOutlook.formatTime(a.last_at)) : "");
+        } else if (a.last_error && /^(Belum masuk|Sesi habis)/i.test(a.last_error)) {
+          otpLine = '<span class="badge wait">Sesi login habis, masuk lagi lalu klik Cek OTP</span>';
+        } else if (a.last_error) {
+          otpLine = '<span class="badge err">' + esc(a.last_error) + "</span>";
+        } else if (a.last_check) {
+          otpLine = '<span class="badge wait">Inbox terbaca, OTP belum ketemu</span>' +
+            (a.last_subject ? " · " + esc(a.last_subject) : "") +
+            (a.last_at ? " · " + esc(SunOutlook.formatTime(a.last_at)) : "");
+        } else {
+          otpLine = '<span class="badge wait">Belum dicek</span>';
+        }
+        const msgs = open[a.email] || null;
+        let extra = "";
+        if (msgs && msgs.length) {
+          extra = msgs.slice(0, 5).map((m) => {
+            return '<div class="msg">' + (m.otp ? '<span class="otp">' + esc(m.otp) + "</span>" + ((m.folder === "junk" || m.folder === "junkemail") ? '<span class="otp-junk">Junk</span>' : "") + " · " : "") +
+              esc(m.from || "—") + " · " + esc(m.subject) + " · " + esc(m.received_fmt || "") +
+              ((m.folder === "junk" || m.folder === "junkemail") && !m.otp ? ' · Junk' : "") + "</div>";
+          }).join("");
+        }
+        return '<div class="acc" data-email="' + email.replace(/"/g, "&quot;") + '">' +
+          '<div class="acc-top"><div class="email">' + email + '</div>' +
+          '<div class="row" style="margin:0">' +
+          '<button type="button" class="btn btn-green btn-xs" data-act="cek">Cek OTP</button>' +
+          '<button type="button" class="btn btn-gray btn-xs" data-act="ekspor">Ekspor</button>' +
+          '<button type="button" class="btn btn-red btn-xs" data-act="hapus">Hapus</button>' +
+          "</div></div>" +
+          '<div class="meta">' + otpLine + "</div>" +
+          '<div class="renewed">' + renewed + "</div>" + extra +
+          "</div>";
+      }).join("");
+    }
+
+    function stampFileName() {
+      const d = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      return "sunoutlook-akun-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".txt";
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportAll() {
+      const accs = SunTokens.loadVault();
+      if (!accs.length) { setStatus("Belum ada akun.", "err"); return; }
+      downloadText(stampFileName(), SunTokens.exportAllText());
+      setStatus("Diekspor " + accs.length + " akun (token terbaru).", "ok");
+    }
+
+    function exportOne(email) {
+      const a = SunTokens.getAccount(email);
+      if (!a) return;
+      const safe = String(a.email || "akun").replace(/[^a-zA-Z0-9._@-]+/g, "_");
+      downloadText("sunoutlook-" + safe + ".txt", SunTokens.exportLine(a) + "\n");
+      setStatus("Diekspor: " + a.email, "ok");
+    }
+
+    function importText(text, sourceLabel) {
+      const { accounts, errors } = SunTokens.parseAccounts(text);
+      if (!accounts.length) {
+        setStatus(errors.length
+          ? "Tidak ada baris yang bisa diimpor" + (sourceLabel ? " dari " + sourceLabel : "") + ". Cek formatnya."
+          : (sourceLabel ? "File kosong atau format tidak dikenali." : "Tempel data akun dulu."), "err");
+        return false;
+      }
+      const r = SunTokens.upsertAccounts(accounts);
+      const skip = errors.length ? " · " + errors.length + " baris dilewati" : "";
+      const from = sourceLabel ? " dari " + sourceLabel : "";
+      setStatus("Impor selesai" + from + ": " + accounts.length + " akun terbaca, " + r.added + " baru, " + r.updated + " diperbarui, total " + r.accounts.length + skip + ".", "ok");
+      render();
+      return true;
+    }
+
+    function doImport() {
+      if (importText(els.paste.value)) els.paste.value = "";
+    }
+
+    function extOf(name) {
+      const m = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+      return m ? m[1] : "";
+    }
+
+    function readFileAsText(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => {
+          let s = String(r.result || "");
+          if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+          resolve(s);
+        };
+        r.onerror = () => reject(new Error("Gagal membaca file"));
+        r.readAsText(file);
+      });
+    }
+
+    async function importFiles(fileList) {
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length) return;
+      let used = 0;
+      for (const file of files) {
+        const ext = extOf(file.name);
+        if (ext && !ALLOWED_EXT[ext]) {
+          setStatus("File harus .txt, .csv, atau .tsv.", "err");
+          continue;
+        }
+        try {
+          setStatus("Membaca " + file.name + "…");
+          const text = await readFileAsText(file);
+          if (importText(text, file.name)) used += 1;
+        } catch (e) {
+          setStatus(e.message || "Gagal membaca file.", "err");
+        }
+      }
+      if (els.file) els.file.value = "";
+      return used;
+    }
+
+    // Cek OTP lewat /api mail_read (refresh token di server). Jangan pakai
+    // SunOutlook.latestOtp: itu mencoba redeem token di browser dulu (AADSTS90023).
+    async function fetchOtpViaProxy(email) {
+      const acc = SunTokens.getAccount(email);
+      if (!acc) throw new Error("Email ini belum diimpor.");
+      if (!acc.refresh_token || !acc.client_id) throw new Error("Akun belum lengkap (refresh token / client ID).");
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "mail_read",
+          email: acc.email,
+          client_id: acc.client_id,
+          refresh_token: acc.refresh_token,
+          mailbox: "both",
+          limit: 12
+        })
+      });
+      const data = await res.json().catch(function () { return {}; });
+      if (data && data.refresh_token) {
+        SunTokens.updateAccount(acc.email, { refresh_token: data.refresh_token, token_renewed_at: Date.now() });
+      }
+      if (res.status === 401 && data && String(data.error || "").indexOf("sandi") === -1 && data.code !== "invalid_key") {
+        const se = new Error("Sesi login habis. Masuk lagi.");
+        se.sessionExpired = true;
+        throw se;
+      }
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Gagal membaca inbox lewat server.");
+      }
+      const rows = SunOutlook.summarizeMessages(data.messages || []).slice();
+      rows.sort(function (a, b) {
+        const ta = Date.parse(a && a.received) || 0;
+        const tb = Date.parse(b && b.received) || 0;
+        return tb - ta;
+      });
+      const hits = rows.filter(function (r) { return r.otp; });
+      const hit = hits[0] || null;
+      const patch = {
+        last_check: Date.now(),
+        last_error: "",
+        last_otp: hit ? hit.otp : "",
+        last_from: hit ? hit.from : (rows[0] ? rows[0].from : ""),
+        last_subject: hit ? hit.subject : (rows[0] ? rows[0].subject : ""),
+        last_at: hit ? hit.received : (rows[0] ? rows[0].received : ""),
+        last_folder: hit ? (hit.folder || "") : ""
+      };
+      SunTokens.updateAccount(email, patch);
+      return { otp: patch.last_otp, messages: rows };
+    }
+
+    function goLogin() {
+      setStatus("Sesi login habis (24 jam). Mengarahkan ke halaman masuk… Token tetap tersimpan, lalu klik Cek OTP lagi.", "err");
+      setTimeout(function () { location.href = "/login.html?next=" + encodeURIComponent("/"); }, 1500);
+    }
+
+    async function checkOne(email, quiet) {
+      try {
+        if (!quiet) setStatus("Membaca inbox " + email + "…");
+        const res = await fetchOtpViaProxy(email);
+        open[email] = res.messages || [];
+        if (!quiet) {
+          setStatus(res.otp ? "OTP ditemukan untuk " + email + "." : "Inbox terbaca, OTP belum ketemu untuk " + email + ".", res.otp ? "ok" : "");
+        }
+      } catch (e) {
+        if (e && e.sessionExpired) { render(); goLogin(); return; }
+        SunTokens.updateAccount(email, { last_error: e.message || "Gagal membaca inbox." });
+        if (!quiet) setStatus(e.message || "Gagal membaca inbox.", "err");
+      }
+      render();
+    }
+
+    async function checkAll() {
+      const accs = SunTokens.loadVault();
+      if (!accs.length) { setStatus("Belum ada akun.", "err"); return; }
+      els.btnCheckAll.disabled = true;
+      let ok = 0, fail = 0;
+      for (const a of accs) {
+        setStatus("Membaca " + a.email + " (" + (ok + fail + 1) + "/" + accs.length + ")…");
+        try {
+          const res = await fetchOtpViaProxy(a.email);
+          open[a.email] = res.messages || [];
+          if (res.otp) ok += 1;
+        } catch (e) {
+          if (e && e.sessionExpired) { els.btnCheckAll.disabled = false; render(); goLogin(); return; }
+          SunTokens.updateAccount(a.email, { last_error: e.message || "Gagal membaca inbox." });
+          fail += 1;
+        }
+        render();
+      }
+      setStatus("Selesai cek: " + ok + " ada OTP, " + fail + " gagal, dari " + accs.length + " akun.", fail && !ok ? "err" : "ok");
+      els.btnCheckAll.disabled = false;
+    }
+
+    els.btnImport.addEventListener("click", doImport);
+    function openPicker(ev) {
+      if (ev) ev.preventDefault();
+      if (els.file) els.file.click();
+    }
+    if (els.btnPick) els.btnPick.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); openPicker(e); });
+    if (els.drop) {
+      els.drop.addEventListener("click", (e) => {
+        if (e.target.closest("button, input")) return;
+        openPicker(e);
+      });
+      els.drop.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") openPicker(e);
+      });
+      ["dragenter", "dragover"].forEach((ev) => {
+        els.drop.addEventListener(ev, (e) => { e.preventDefault(); els.drop.classList.add("drag"); });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        els.drop.addEventListener(ev, (e) => { e.preventDefault(); if (ev === "dragleave") els.drop.classList.remove("drag"); });
+      });
+      els.drop.addEventListener("drop", (e) => {
+        els.drop.classList.remove("drag");
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length) importFiles(files);
+      });
+    }
+    if (els.file) {
+      els.file.addEventListener("change", () => { importFiles(els.file.files); });
+    }
+    els.btnCheckAll.addEventListener("click", checkAll);
+    if (els.btnExport) els.btnExport.addEventListener("click", exportAll);
+    els.btnClear.addEventListener("click", () => {
+      if (!SunTokens.loadVault().length) return;
+      if (!confirm("Hapus semua akun dari browser ini?")) return;
+      SunTokens.clearVault();
+      for (const k of Object.keys(open)) delete open[k];
+      setStatus("Semua akun dihapus dari browser ini.", "ok");
+      render();
+    });
+    els.list.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-act]");
+      if (!btn) return;
+      const box = btn.closest(".acc");
+      const email = box && box.getAttribute("data-email");
+      if (!email) return;
+      if (btn.getAttribute("data-act") === "hapus") {
+        SunTokens.removeAccount(email);
+        delete open[email];
+        setStatus("Dihapus: " + email, "ok");
+        render();
+      } else if (btn.getAttribute("data-act") === "cek") {
+        checkOne(email);
+      } else if (btn.getAttribute("data-act") === "ekspor") {
+        exportOne(email);
+      }
+    });
+    render();
+  })();
+  </script>
+</body>
+</html>

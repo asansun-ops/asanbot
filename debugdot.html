@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AsanBot · Debug dot trick</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c55e'/%3E%3C/svg%3E">
+<script src="/js/tokens.js"></script>
+<script src="/js/outlook.js"></script>
+<script src="/js/dotstore.js"></script>
+<script src="/vendor/msgpackr.min.js"></script>
+<script src="/js/alur-core.js"></script>
+<style>
+  :root { --bg:#0f1117; --green:#22c55e; --blue:#3b82f6; --text:#e5e7eb; --muted:#9ca3af; --danger:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:8px 10px 16px; }
+  .wrap { max-width:1280px; margin:0 auto; }
+  h1 { text-align:center; font-size:1.12rem; margin:4px 0 2px; }
+  .sub { text-align:center; color:var(--muted); font-size:0.72rem; margin-bottom:8px; }
+  .nav { display:flex; gap:8px; margin:0 0 10px; flex-wrap:wrap; }
+  .nav a { color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700; border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px; }
+  .nav a.on { background:#166534; color:#fff; }
+  .panel, details.setup { background:#1e293b; border-radius:10px; padding:10px 12px; font-size:0.8rem; margin:0 0 8px; border:1px solid #1f2937; }
+  details.setup > summary { cursor:pointer; font-weight:700; color:#cbd5e1; font-size:0.82rem; }
+  label { display:block; margin:4px 0 3px; color:#94a3b8; font-size:0.75rem; }
+  textarea, input[type=text], input[type=password], input[type=number] {
+    width:100%; padding:7px 8px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#e2e8f0;
+    font-size:0.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  input#fromStep { width:64px; padding:7px 8px; }
+  .steps-wrap { max-height:420px; }
+  tr.step-run td { background:rgba(251,191,36,.12); }
+  tr.step-done td { background:rgba(74,222,128,.08); }
+  tr.step-err td { background:rgba(248,113,113,.12); }
+  .step-cmd { font-family:ui-monospace,Menlo,monospace; font-size:0.72rem; color:#e2e8f0; word-break:break-word; }
+  .step-label { color:#94a3b8; font-size:0.72rem; }
+  .step-st { font-size:0.7rem; color:#cbd5e1; }
+  textarea { resize:vertical; line-height:1.45; }
+  #script { min-height:320px; font-size:0.78rem; }
+  textarea#emails, textarea#reffsBulk { min-height:120px; }
+  .link-rows { display:flex; flex-direction:column; gap:6px; margin-top:8px; max-height:260px; overflow:auto; }
+  .link-row { display:grid; grid-template-columns:92px minmax(0,1fr); gap:6px; align-items:center; }
+  .link-row input.hp-label { width:100%; padding:5px 7px; font-size:0.75rem; font-weight:700; }
+  .link-row .link-text { font:0.72rem ui-monospace,SFMono-Regular,Menlo,monospace; color:#cbd5e1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:720px) { .split { grid-template-columns:1fr; } }
+  .btn { border:none; border-radius:8px; padding:8px 12px; font-size:0.8rem; font-weight:700; cursor:pointer; }
+  .btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .btn-green { background:var(--green); color:#052e16; } .btn-blue { background:var(--blue); color:#fff; }
+  .btn-gray { background:#374151; color:#fff; } .btn-red { background:#b91c1c; color:#fff; }
+  .btn-orange { background:#ea580c; color:#fff; }
+  .btn-xs { padding:4px 8px; font-size:0.7rem; }
+  .aksi { display:flex; flex-wrap:wrap; gap:4px; align-items:center; min-width:260px; }
+  .aksi .btn { white-space:nowrap; }
+  .aksi select.resume-sel {
+    max-width:240px; font-size:0.7rem; padding:3px 6px; border-radius:6px;
+    border:1px solid #334155; background:#0f172a; color:#e2e8f0; }
+  td.aksi-td { vertical-align:top; }
+  th.sel-th { width:28px; text-align:center; }
+  #selAll { vertical-align:middle; }
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .toolbar.sticky { position:sticky; top:0; z-index:8; background:var(--bg); border-bottom:1px solid #334155; padding:8px 0; margin-bottom:8px; }
+  .hint { color:var(--muted); font-size:0.72rem; margin-top:6px; line-height:1.45; }
+  .help { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-top:8px; font:0.72rem/1.5 ui-monospace,Menlo,monospace; color:#cbd5e1; white-space:pre-wrap; }
+  table { width:100%; border-collapse:collapse; font-size:0.76rem; }
+  th, td { text-align:left; padding:6px 5px; border-bottom:1px solid #334155; vertical-align:middle; }
+  th { color:#94a3b8; font-size:0.7rem; }
+  .tbl-wrap { overflow:auto; }
+  .st { font-weight:700; white-space:nowrap; }
+  .st.idle { color:var(--muted); } .st.ok { color:#4ade80; } .st.wait { color:var(--warn); } .st.err { color:var(--danger); }
+  .mono { font-family:ui-monospace,Menlo,monospace; }
+  .outbox { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px; min-height:140px; max-height:360px; overflow:auto;
+    font:0.74rem ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-word; color:#d1d5db; }
+  .outbox .ph { color:#86efac; font-weight:700; } .outbox .err { color:var(--danger); } .outbox .stamp { color:var(--muted); }
+  #ref { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; margin-top:8px; }
+  .ref-sec h3 { font-size:0.75rem; color:#93c5fd; margin-bottom:4px; }
+  .ref-sec.danger h3, .ref-sec.danger { color:var(--danger); }
+  .ref-sec div { font-size:0.72rem; color:#cbd5e1; margin:2px 0; }
+  .ref-sec .mono { color:#e2e8f0; }
+  input.reff { width:100%; min-width:130px; padding:4px 6px; font-size:0.74rem; }
+  #activeScriptLabel { margin:0; font-weight:700; color:#93c5fd; font-size:0.75rem; }
+  #activeScriptLabel.dirty { color:#fbbf24; }
+  #activeLinkProgLabel { margin:0; font-weight:700; color:#93c5fd; font-size:0.75rem; }
+  #activeLinkProgLabel.dirty { color:#fbbf24; }
+  .q-head { font-size:0.7rem; color:#93c5fd; font-weight:700; margin-bottom:2px; }
+  .q-fail { font-size:0.7rem; color:var(--danger); margin-bottom:3px; word-break:break-word; white-space:normal; font-weight:700; }
+  td.q-mail, td.q-reff { vertical-align:top; min-width:200px; }
+  td.q-mail { min-width:260px; }
+  .hp-box { position:relative; display:flex; align-items:stretch; border:1px solid #334155; border-radius:8px; background:#0f172a; overflow:hidden; height:102px; }
+  .hp-box .hp-hl { position:absolute; left:0; right:0; pointer-events:none; z-index:1; }
+  .hp-hl.is-run { background:rgba(251,191,36,.22); box-shadow:inset 3px 0 0 #fbbf24; }
+  .hp-hl.is-cur { background:rgba(251,191,36,.12); box-shadow:inset 3px 0 0 #fbbf24; }
+  .hp-hl.is-err { background:rgba(248,113,113,.28); box-shadow:inset 3px 0 0 #f87171; }
+  .hp-gutter {
+    flex:0 0 46px; overflow:hidden; text-align:right; padding:4px 4px 4px 2px;
+    font:0.72rem/1.45 ui-monospace,Menlo,monospace; color:#64748b; background:#0b1220;
+    user-select:none; z-index:2; border-right:1px solid #1f2937;
+  }
+  .hp-gutter div { height:1.45em; white-space:nowrap; }
+  .hp-gutter .q-done { color:#4ade80; }
+  .hp-gutter .q-cur { color:#fbbf24; font-weight:800; }
+  .hp-gutter .q-err { color:var(--danger); font-weight:800; }
+  textarea.hp-emails, textarea.hp-reffs {
+    flex:1 1 auto; width:auto; min-width:0; height:100%; min-height:0; resize:none;
+    border:none; border-radius:0; background:transparent; padding:4px 6px;
+    font-size:0.72rem; line-height:1.45; position:relative; z-index:2;
+    overflow:auto; white-space:pre;
+  }
+  label.script-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+</style>
+<link rel="stylesheet" href="/assets/asanbot.css">
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a href="/">Impor</a>
+    <a href="/grup">Kontrol Grup</a>
+    <a href="/alur">Alur TopNod</a>
+    <a href="/debug">Debug</a>
+    <a href="/vsphone">VSPhone</a>
+    <a href="/layar">Layar</a>
+    <a href="/dot" style="border-color:#1e40af;background:#0b1b3d;color:#bfdbfe">Import dot trick</a>
+    <a class="on" href="/debugdot" style="background:#1d4ed8;border-color:#1e40af;color:#fff">Debug dot trick</a>
+  </nav>
+  <h1>Debug dot trick (seperti ADB)</h1>
+  <p class="sub">Bapak tulis perintahnya sendiri, web menjalankannya apa adanya — tanpa cek layar. Yang otomatis: OTP (ambil, tempel, atau ketuk keypad) dan <code>ketik password</code> (deteksi mode keyboard). Seed phrase tidak dibaca atau disimpan. <b>Mode dot trick:</b> email HP adalah alias <code>nama+kode@outlook.com</code> dari tab Import dot trick, dan <code>otp get</code> membaca kotak masuk akun basis dengan cara yang sama seperti /debug (OTP terbaru yang masuk). Penerima +alias tidak dipakai untuk menolak surat; kalau server mengirim penerima dan cocok, surat itu didahulukan.</p>
+
+  <div class="panel">
+    <div class="split">
+      <div>
+        <label class="script-head" for="links"><span>Link share (satu per baris)</span><span id="activeLinkProgLabel">Program link: (belum bernama)</span></label>
+        <div class="toolbar" style="margin:0 0 6px">
+          <select id="linkProgList" aria-label="Program link" title="Pilih program untuk langsung membuka set link itu" style="width:auto;min-width:160px;padding:7px 8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:0.8rem;"></select>
+          <button type="button" class="btn btn-blue btn-xs" id="btnLinkProgSave" title="Simpan set link ke program aktif">Simpan</button>
+          <button type="button" class="btn btn-gray btn-xs" id="btnLinkProgRename">Ganti nama</button>
+          <button type="button" class="btn btn-gray btn-xs" id="btnLinkProgDelete">Hapus</button>
+        </div>
+        <p class="hint" style="margin:0 0 6px">Pilih program untuk ganti set link, nomor HP, dan PIN. Sebelum pindah, program aktif disimpan otomatis. <b>Simpan</b> menulis ke program yang sedang aktif. Boleh diedit di tempat. Pilih <b>+ Program baru</b> untuk set kosong. HP tidak dihubungkan otomatis.</p>
+        <textarea id="links" spellcheck="false" rows="4" placeholder="https://gemphonefarm.com/share/device/xxxxx&#10;https://gemphonefarm.com/share/device/yyyyy|1234"></textarea>
+        <div id="linkRows" class="link-rows"></div>
+        <p class="hint">Kotak di kiri tiap link untuk nomor HP, misalnya 2016. PIN boleh ditulis di baris, misalnya <code>link|1234</code>.</p>
+        <label for="pin">PIN default</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+        <label for="password">Password akun TopNod (untuk perintah <code>ketik password</code>)</label>
+        <input id="password" type="text" spellcheck="false" autocomplete="off" placeholder="qweqwe123">
+      </div>
+      <div>
+        <label for="emails">Email HP: alias dot trick atau email asli (satu per baris)</label>
+        <textarea id="emails" spellcheck="false" rows="6" placeholder="contoh1@hotmail.com&#10;contoh2@hotmail.com"></textarea>
+        <p class="hint">Urutan sama dengan daftar link. Alias dibuat di tab <a href="/dot" style="color:#bfdbfe">Import dot trick</a>; akun basisnya harus sudah diimpor di sana supaya <code>otp get</code> bisa membaca kotak masuk. Alias yang diketik manual juga diterima kalau akun basisnya sudah ada. Email asli (tanpa +kode) dibaca dari Import dot trick kalau ada di sana; kalau tidak, dari tab <a href="/" style="color:#bbf7d0">Impor</a> biasa, persis seperti /debug.</p>
+        <p class="hint" style="margin-top:4px">Kotak ini hanya untuk isi cepat. Tekan <b>Bagikan ke HP</b> supaya baris 1 masuk ke kotak Email HP 1, baris 2 ke HP 2, dan seterusnya. Kalau kotak HP sudah terisi, akan ada konfirmasi sebelum diganti. <b>Tambahkan ke HP</b> menyambung di bawah, tanpa menghapus yang sudah ada. Isi <b>Email per HP</b> (misalnya 10) supaya daftar panjang dipotong rata per HP saat dibagikan.</p>
+        <div class="toolbar" style="margin-top:4px">
+          <button type="button" class="btn btn-green" id="btnApplyEmails">Bagikan ke HP</button>
+          <button type="button" class="btn btn-gray" id="btnFillAlias" title="Isi kotak alias dari daftar Import dot trick (alias yang belum punya OTP didahulukan)">Isi dari Import dot trick</button>
+          <span class="hint" id="fillAliasMsg" style="margin:0"></span>
+          <button type="button" class="btn btn-gray" id="btnAppendEmails">Tambahkan ke HP</button>
+          <label class="hint" style="margin:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;" title="Kosong = satu baris satu HP. Isi 5 = tiap 5 email berurutan jadi satu HP saat dibagikan.">Email per HP (opsional)
+            <input id="perHp" type="number" min="0" step="1" placeholder="auto" style="width:72px;padding:5px 6px;" aria-label="Email per HP">
+          </label>
+        </div>
+        <p class="hint" style="margin-top:6px"><b>Di kotak tiap HP:</b> satu email per baris (Enter). Boleh juga dipisah koma, spasi, atau titik koma. Email ke-1 dipasangkan dengan referral ke-1, dan seterusnya. Kalau referral lebih sedikit, referral terakhir dipakai untuk sisanya. Email yang sedang jalan ditandai <b>▶</b> plus nomor barisnya, dan kotak menggulir sendiri ke baris itu. Yang gagal bertanda <b>✗</b> berwarna merah. Setelah skrip selesai di satu email, HP itu pindah sendiri ke email berikutnya (kalau Ulang otomatis nyala), sampai semua email habis atau Stop ditekan.</p>
+        <label for="reffsBulk">Referral (satu per baris, urutan sama dengan link)</label>
+        <textarea id="reffsBulk" spellcheck="false" rows="3" placeholder="TRTN1_XXXX&#10;TRTN1_YYYY"></textarea>
+        <div class="toolbar" style="margin-top:4px">
+          <button type="button" class="btn btn-gray" id="btnApplyReffs">Bagikan referral</button>
+          <button type="button" class="btn btn-gray" id="btnAppendReffs">Tambahkan referral</button>
+          <label class="btn btn-gray btn-xs" style="display:inline-flex;align-items:center;margin:0;">Impor Excel/CSV (email &amp; referral)<input type="file" id="fileReff" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></label>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-blue" id="btnConnect">Hubungkan</button>
+      <button class="btn btn-gray" id="btnDisconnect">Putuskan</button>
+      <label class="hint" style="margin:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;" title="Kalau nyala, HP dengan lebih dari 1 email lanjut sendiri ke email berikutnya setelah skrip selesai">
+        <input type="checkbox" id="loopOn" checked> Ulang otomatis
+      </label>
+      <button class="btn btn-gray btn-xs" id="btnQReset" title="Mulai semua antrean email dari email pertama lagi">↺ Ulang semua antrean</button>
+      <span id="counts" class="hint" style="margin:0"></span>
+    </div>
+    <div class="tbl-wrap" style="margin-top:8px"><table>
+      <thead><tr><th class="sel-th"><input type="checkbox" id="selAll" title="Pilih semua" aria-label="Pilih semua"></th><th>HP</th><th>Email (per HP)</th><th>Referral (per HP)</th><th>Koneksi</th><th>Aksi</th></tr></thead>
+      <tbody id="phones"></tbody>
+    </table></div>
+    <p class="hint">Isi email dan referral langsung di kotak tiap HP (satu per baris). Baris yang sedang jalan ditandai <b>▶</b> dan nomornya, dan kotak menggulir ke baris itu. Yang gagal bertanda <b>✗</b> merah. Tiap HP punya tombol sendiri. <b>Hubungkan</b> / <b>Putuskan</b> di sebelah Mulai hanya untuk HP itu. Kotak di judul kolom untuk <b>Pilih semua</b> (Shift+klik untuk pilih rentang). Tombol <b>Jalankan</b> di atas hanya menjalankan HP yang dicentang, bukan HP lain yang kebetulan terhubung. <b>Mulai</b> di baris hanya menjalankan HP itu. <b>Jeda</b> menahan sejenak (termasuk saat menunggu OTP atau sleep); tekan <b>Lanjut</b> untuk meneruskan. <b>Stop</b> langsung menghentikan HP itu, termasuk di tengah otp get atau sleep. <b>1 langkah</b> menjalankan langkah berikutnya saja. Kalau HP berhenti atau error, muncul daftar langkah dan tombol <b>Lanjutkan</b> — pilih langkah yang mau dilanjut, lalu tekan Lanjutkan. <b>Stop</b> langsung menghentikan HP itu dalam setiap keadaan, termasuk saat terputus atau sedang menyambung ulang. Kalau koneksi putus atau sesi berakhir di tengah skrip, HP itu disambung ulang otomatis (sesi tersimpan didahulukan, cek PIN tetap dibatasi 5 per 60 detik) lalu perintah yang gagal diulang, juga saat tab /debug tidak sedang dibuka. HP lain yang sedang berjalan tidak ikut berhenti. Tombol Stop di atas menghentikan semua HP.</p>
+  </div>
+
+  <details class="panel layar-panel" open>
+    <summary><b>Layar HP</b> — pantau langkah di halaman yang sama</summary>
+    <p class="hint">Begitu HP terhubung, layarnya langsung tampil di sini — tidak perlu pindah tab. Saat skrip jalan, tiap langkah kelihatan di layar ini dan di Log di bawah; kalau ada langkah yang salah, langsung kelihatan dan bisa ditekan <b>Stop</b> / <b>Jeda</b>. Tutup panel ini dengan mengklik judulnya kalau mau hemat tempat. FPS layar diatur di toolbar Layar di dalam panel (default <b>Rendah</b>, hemat data). <a href="/layar" style="color:#bbf7d0">Buka Layar di tab penuh &rarr;</a></p>
+    <iframe src="/layar" class="layar-frame" loading="lazy" title="Layar HP"></iframe>
+    <p class="hint">Pertama kali: isi tautan HP sekali di bagian &ldquo;Ponsel &amp; Email&rdquo; di dalam panel ini (atau &ldquo;Ambil dari Kontrol Grup&rdquo;). Sesudah itu tersimpan dan tersambung otomatis setiap halaman dibuka.</p>
+  </details>
+
+  <div class="toolbar sticky">
+    <button class="btn btn-green" id="btnRun">▶ Jalankan</button>
+    <label class="hint" style="margin:0;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;">Mulai dari langkah
+      <input id="fromStep" type="number" min="1" step="1" value="1" aria-label="Mulai dari langkah">
+    </label>
+    <button class="btn btn-red" id="btnStop" disabled>■ Stop</button>
+    <button class="btn btn-blue" id="btnSave">Simpan</button>
+    <select id="savedList" aria-label="Daftar skrip tersimpan" title="Pilih nama untuk langsung membuka skrip itu" style="width:auto;min-width:160px;padding:7px 8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:0.8rem;"></select>
+    <button class="btn btn-gray" id="btnLoad" title="Muat ulang skrip yang dipilih">Muat</button>
+    <button class="btn btn-gray" id="btnDelete">Hapus</button>
+    <button class="btn btn-gray" id="btnExport">Ekspor</button>
+    <label class="btn btn-gray" style="display:inline-flex;align-items:center;margin:0;">Impor<input type="file" id="fileImport" accept=".txt,text/plain" hidden></label>
+    <button class="btn btn-gray" id="btnUndo" disabled>Pulihkan skrip sebelumnya</button>
+    <button class="btn btn-gray" id="btnExample">Isi contoh skrip</button>
+  </div>
+
+  <div class="panel">
+    <label class="script-head" for="script"><span>Perintah</span><span id="activeScriptLabel">Skrip aktif: (belum bernama)</span></label>
+    <p class="hint" style="margin:0 0 6px">Pilih nama di daftar untuk langsung membuka skrip itu. Sebelum pindah, skrip yang sedang aktif disimpan otomatis. Pilih <b>+ Program baru</b> untuk membuat skrip kosong. <b>Simpan</b> menulis ke skrip aktif. <b>Muat</b> memuat ulang skrip yang dipilih.</p>
+    <textarea id="script" spellcheck="false" placeholder="input tap 540 1060 && sleep 3"></textarea>
+    <div class="help">Perintah biasa:
+  input tap X Y            (lewat shell, sama seperti ADB; cadangan: injectTouch 100 ms)
+  input tap X Y 150        (tahan 150 ms; shell memakai input swipe di tempat)
+  shell input tap X Y      (paksa lewat shell saja, tanpa cadangan)
+  input swipe X1 Y1 X2 Y2 [ms]
+  input text TEKS          (tempel lewat clipboard; {EMAIL}/EMAIL_DISINI dan {REFF} diganti per HP)
+  input email              (tempel email HP ini, dari tabel di atas)
+  input reff               (tempel kode referral HP ini, dari kolom Referral)
+  sleep N                  (N di bawah 100 = detik, seperti ADB; 100 ke atas = milidetik)
+  perintah && perintah     (satu baris, berurutan)
+  # komentar
+
+Ulang otomatis (per HP):
+  HP dengan lebih dari 1 email: setelah baris terakhir skrip selesai, email aktif pindah ke email berikutnya (dan referral ke-i)
+  lalu skrip mulai lagi dari langkah 1, sampai email habis. Error = HP itu berhenti di email itu (tidak dilewati), tekan Lanjutkan.
+  Logout / kembali ke halaman Login ditulis sendiri di akhir skrip. Web tidak menghapus data aplikasi.
+  Tes 1–2 baris (misalnya hanya input tap) tidak memakai email, referral, atau OTP: jalan sekali, antrean tidak berubah, email tidak wajib.
+  Kalau antrean sudah habis dan skrip memakai email, Mulai mengulang antrean dari email pertama (sama seperti ↺ Ulang antrean).
+
+OTP otomatis (satu-satunya yang web kerjakan sendiri):
+  otp get                  tunggu OTP baru dari email HP ini, 65 detik.
+                           kalau belum masuk, ketuk Send Again 4× di sekitar (722,929) (tengah, atas, kiri, kanan), lalu tunggu lagi (maks. 3×).
+  otp get 65 700 870       atur jeda (detik) dan satu koordinat tombol resend (email 2 baris).
+  otp get 65 700 870 711 935
+                           dua titik resend (email 3 baris). Kalau OTP belum masuk, ketuk 4× di titik 1 lalu 4× di titik 2 (~450 ms antar ketukan).
+  otp get 65 700 870 711 935 704 994
+                           tiga titik resend (email panjang, misalnya Z Flip). Ketuk 4× di titik 1, lalu 4× di titik 2, lalu 4× di titik 3.
+  otp get 65 901 1446      resend OTP 2
+  otp get1                 seperti otp get, tapi tiap titik Send Again diketuk 1× di koordinat persis (untuk S7, supaya tidak dianggap spam).
+  otp get1 65 921 1024 921 1100
+                           contoh dua titik S7, 1 ketukan per titik, jeda ~450 ms. Bentuk 1 atau 3 titik juga berlaku: otp get1 WAIT X1 Y1 [X2 Y2 [X3 Y3]].
+  otp paste                tempel OTP yang baru didapat (untuk OTP 1)
+  otp tap                  ketuk digit OTP di keypad OTP 2 (Z Flip)
+  otp tap1                 ketuk digit OTP di keypad OTP 2 S7 (1440×2560). Jeda antar angka ~400 ms.
+
+
+Password:
+  ketik password           setelah kolom diketuk: deteksi mode keyboard, ketik password dari kolom pengaturan, lalu cek isinya
+  ketik password 933 1393  sama, plus tekan ikon mata di koordinat itu saat memeriksa (disarankan)
+
+Koordinat = piksel layar HP 1080×2640. Tidak ada cek layar, kecuali saat ketik password.
+Kalau koneksi HP putus di tengah jalan, web menyambung ulang sendiri (maks. 10 kali) dan mengulang perintah terakhir yang terputus.</div>
+  </div>
+
+  <div class="panel" id="stepsPanel">
+    <div class="toolbar" style="margin:0 0 6px"><b>Langkah</b><span class="hint" style="margin:0" id="stepsCount"></span></div>
+    <p class="hint" style="margin-top:0">Setiap baris skrip menjadi satu langkah. Kalau ada yang terlewat, tekan <b>Mulai dari sini</b> supaya HP yang dicentang (yang sedang diam) jalan dari langkah itu sampai selesai, atau <b>1 langkah</b> untuk menjalankan hanya baris itu — boleh dipakai walaupun HP lain masih berjalan. Daftar ini tidak menggulir sendiri saat Bapak sedang menggulir atau mengklik di sini.</p>
+    <div class="tbl-wrap steps-wrap"><table>
+      <thead><tr><th>#</th><th>Perintah</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody id="stepList"></tbody>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <div class="toolbar" style="margin:0 0 6px"><b>Log</b><button class="btn btn-gray btn-xs" id="btnClearLog">Bersihkan</button></div>
+    <div class="outbox" id="out"><span class="stamp">Belum ada aktivitas.</span></div>
+  </div>
+
+  <details class="setup">
+    <summary>Contekan koordinat (hasil pemetaan, 1080×2640)</summary>
+    <p class="hint">Popup "Remember your password" (Confirm 797,2200 / Back 380,2200) masih perkiraan dari screenshot — tes dulu. Jangan ketuk Log out atau Forget Your Password.</p>
+    <div id="ref"></div>
+  </details>
+</div>
+<script src="/js/debugdot.js"></script>
+<script>
+(function () {
+  var btn = document.getElementById("btnFillAlias");
+  if (!btn) return;
+  btn.addEventListener("click", function () {
+    var msg = document.getElementById("fillAliasMsg");
+    var list = SunDot.loadAliases();
+    if (!list.length) { msg.textContent = "Belum ada alias. Buat dulu di tab Import dot trick."; return; }
+    var links = (document.getElementById("links").value || "").split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
+    var want = links || list.length;
+    // pertahankan urutan daftar; alias yang belum punya OTP didahulukan
+    var fresh = list.filter(function (x) { return !x.last_otp; });
+    var used = list.filter(function (x) { return x.last_otp; });
+    var pick = fresh.concat(used).slice(0, want).map(function (x) { return x.alias; });
+    var ta = document.getElementById("emails");
+    ta.value = pick.join("\n");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    msg.textContent = pick.length + " alias diisi. Klik Bagikan ke HP.";
+  });
+})();
+</script>
+</body>
+</html>

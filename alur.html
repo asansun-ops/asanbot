@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunOutlook · Alur TopNod</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c55e'/%3E%3C/svg%3E">
+<script src="/js/tokens.js"></script>
+<script src="/js/outlook.js"></script>
+<script src="/vendor/msgpackr.min.js"></script>
+<script src="/js/alur-core.js"></script>
+<style>
+  :root { --bg:#0f1117; --green:#22c55e; --blue:#3b82f6; --text:#e5e7eb; --muted:#9ca3af; --danger:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:8px 10px 16px; }
+  .wrap { max-width:1120px; margin:0 auto; }
+  h1 { text-align:center; font-size:1.12rem; margin:4px 0 2px; }
+  .sub { text-align:center; color:var(--muted); font-size:0.72rem; margin-bottom:8px; }
+  .nav { display:flex; gap:8px; margin:0 0 10px; flex-wrap:wrap; }
+  .nav a { color:#bbf7d0; text-decoration:none; font-size:0.82rem; font-weight:700; border:1px solid #166534; background:#052e16; border-radius:8px; padding:6px 10px; }
+  .nav a.on { background:#166534; color:#fff; }
+  .panel, details.setup { background:#1e293b; border-radius:10px; padding:10px 12px; font-size:0.8rem; margin:0 0 8px; border:1px solid #1f2937; }
+  details.setup > summary { cursor:pointer; font-weight:700; color:#cbd5e1; font-size:0.82rem; }
+  label { display:block; margin:4px 0 3px; color:#94a3b8; font-size:0.75rem; }
+  textarea, input[type=text], input[type=password], input[type=number], select {
+    width:100%; padding:7px 8px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#e2e8f0;
+    font-size:0.8rem; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  textarea { resize:vertical; min-height:84px; line-height:1.4; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+  @media (max-width:720px) { .split, .grid4 { grid-template-columns:1fr 1fr; } }
+  .btn { border:none; border-radius:8px; padding:8px 12px; font-size:0.8rem; font-weight:700; cursor:pointer; }
+  .btn:disabled { opacity:0.45; cursor:not-allowed; }
+  .btn-green { background:var(--green); color:#052e16; } .btn-blue { background:var(--blue); color:#fff; }
+  .btn-gray { background:#374151; color:#fff; } .btn-red { background:#b91c1c; color:#fff; } .btn-amber { background:#b45309; color:#fff; }
+  .btn-xs { padding:4px 8px; font-size:0.7rem; }
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
+  .toolbar.sticky { position:sticky; top:0; z-index:8; background:var(--bg); border-bottom:1px solid #334155; padding:8px 0; margin-bottom:8px; }
+  .hint { color:var(--muted); font-size:0.72rem; margin-top:6px; line-height:1.4; }
+  .chk { display:inline-flex; align-items:center; gap:6px; color:#cbd5e1; font-size:0.78rem; font-weight:600; cursor:pointer; }
+  .chk input { width:16px; height:16px; accent-color:var(--green); }
+  table { width:100%; border-collapse:collapse; font-size:0.76rem; }
+  th, td { text-align:left; padding:6px 5px; border-bottom:1px solid #334155; vertical-align:middle; }
+  th { color:#94a3b8; font-size:0.7rem; white-space:nowrap; }
+  td input[type=number], td input[type=text] { padding:4px 6px; font-size:0.74rem; }
+  td.num input { width:74px; }
+  .tbl-wrap { overflow:auto; }
+  .st { font-weight:700; white-space:nowrap; }
+  .st.idle { color:var(--muted); } .st.ok, .st.done { color:#4ade80; } .st.run { color:#60a5fa; }
+  .st.wait, .st.otp, .st.pause { color:var(--warn); } .st.err { color:var(--danger); }
+  .mono { font-family:ui-monospace,Menlo,monospace; }
+  .outbox { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px; min-height:90px; max-height:300px; overflow:auto;
+    font:0.74rem ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-word; color:#d1d5db; }
+  .outbox .ph { color:#86efac; font-weight:700; } .outbox .err { color:var(--danger); } .outbox .stamp { color:var(--muted); }
+  tr.cur td { background:#172554; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav">
+    <a href="/">Impor</a>
+    <a href="/grup">Kontrol Grup</a>
+    <a class="on" href="/alur">Alur TopNod</a>
+    <a href="/vsphone">VSPhone</a>
+    <a href="/layar">Layar</a>
+    <a href="/debug">Debug</a>
+  </nav>
+  <h1>Alur TopNod</h1>
+  <p class="sub">Daftar wallet TopNod otomatis di HP GemPhoneFarm. Semua HP terpilih jalan bersamaan, berhenti di langkah 28 (Continue). Langkah terakhir di HP dikerjakan manual. Seed phrase tidak dibaca/disimpan.</p>
+
+  <details class="setup" id="setupPanel" open>
+    <summary>HP &amp; email</summary>
+    <div class="split" style="margin-top:6px">
+      <div>
+        <label for="links">Link share (satu per baris, boleh <code>link|PIN</code>)</label>
+        <textarea id="links" spellcheck="false" placeholder="https://gemphonefarm.com/share/device/xxxxx"></textarea>
+        <label for="pin">PIN default</label>
+        <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="1111">
+      </div>
+      <div>
+        <label for="emails">Email Outlook (satu per baris, urutan sama dengan link)</label>
+        <textarea id="emails" spellcheck="false" placeholder="contoh1@hotmail.com"></textarea>
+        <p class="hint" id="emailHint">Email harus sudah diimpor di tab Impor supaya OTP bisa dibaca otomatis. Daftar link/email diambil dari Kontrol Grup kalau di sini masih kosong.</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-gray" id="btnApply">Pasang link &amp; email</button>
+      <button class="btn btn-blue" id="btnConnect">Hubungkan</button>
+      <button class="btn btn-gray" id="btnDisconnect">Putuskan</button>
+      <label class="chk"><input type="checkbox" id="autoConnect"> Sambung otomatis saat dibuka</label>
+      <label class="chk"><input type="checkbox" id="autoResume"> Lanjut otomatis setelah terputus / refresh</label>
+    </div>
+  </details>
+
+  <div class="panel">
+    <div class="grid4">
+      <div><label for="referral">Kode referral</label><input id="referral" type="text" spellcheck="false"></div>
+      <div><label for="password">Password</label><input id="password" type="text" spellcheck="false" autocomplete="off"></div>
+      <div><label for="stepWait">Jeda antar langkah (ms)</label><input id="stepWait" type="number" min="200" step="100"></div>
+      <div><label for="otpTimeout">Tunggu OTP sebelum "send again" (detik)</label><input id="otpTimeout" type="number" min="10" step="5"></div>
+      <div><label for="otpRetries">Maks. "send again"</label><input id="otpRetries" type="number" min="0" max="10"></div>
+      <div><label for="otpMode">Cara isi OTP</label><select id="otpMode"><option value="paste">Tempel (clipboard)</option><option value="keypad">Ketuk keypad angka</option></select></div>
+      <div><label for="screenW">Layar HP cadangan (px)</label><input id="screenW" type="number"></div>
+      <div><label for="screenH">&nbsp;</label><input id="screenH" type="number"></div>
+    </div>
+    <div class="toolbar">
+      <label class="chk"><input type="checkbox" id="typeKeyboard"> Ketik password via keyboard (wajib untuk TopNod — tempel ditolak)</label>
+    </div>
+  </div>
+
+  <div class="toolbar sticky">
+    <button class="btn btn-green" id="btnStart">▶ Mulai semua (terpilih)</button>
+    <button class="btn btn-red" id="btnStop">■ Stop semua</button>
+    <span style="color:#94a3b8;font-size:.75rem">Mulai dari langkah</span>
+    <select id="fromStep" style="width:auto"></select>
+    <button class="btn btn-gray" id="btnOneStep">Jalankan 1 langkah ini</button>
+    <span id="counts" class="hint" style="margin:0 0 0 6px"></span>
+  </div>
+
+  <div class="panel">
+    <div class="tbl-wrap"><table>
+      <thead><tr><th><input type="checkbox" id="chkAll" checked></th><th>HP</th><th>Email</th><th>Koneksi</th><th>Langkah</th><th>Status</th><th>OTP manual</th><th>Aksi</th></tr></thead>
+      <tbody id="phones"></tbody>
+    </table></div>
+    <p class="hint">Captcha / verifikasi wajah dikerjakan manual: tekan <b>Jeda</b>, selesaikan di HP, lalu <b>Lanjut</b>. Kolom OTP manual dipakai kalau OTP tidak bisa dibaca otomatis.</p>
+  </div>
+
+  <details class="setup" id="stepsPanel">
+    <summary>Langkah &amp; koordinat (piksel layar HP, Pointer Location)</summary>
+    <p class="hint">Koordinat otomatis diskalakan ke frame video (contoh 1080×2640 → 200×480). Kolom X2/Y2 untuk swipe. Pada langkah OTP, X/Y = tombol "send again". Tunggu = jeda setelah langkah (kosong = jeda umum). Tersimpan otomatis di browser.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>#</th><th>Langkah</th><th>Jenis</th><th>X</th><th>Y</th><th>X2</th><th>Y2</th><th>Tunggu (ms)</th></tr></thead>
+      <tbody id="steps"></tbody>
+    </table></div>
+    <details style="margin-top:8px"><summary class="hint">Koordinat keyboard &amp; keypad cadangan (JSON)</summary>
+      <textarea id="kbJson" spellcheck="false" style="min-height:120px"></textarea>
+    </details>
+    <div class="toolbar"><button class="btn btn-gray" id="btnResetSteps">Kembalikan default</button></div>
+  </details>
+
+  <div class="panel">
+    <div class="toolbar" style="margin:0 0 6px"><b>Log</b><button class="btn btn-gray btn-xs" id="btnClearLog">Bersihkan</button></div>
+    <div class="outbox" id="out"><span class="stamp">Belum ada aktivitas.</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const C = window.AlurCore;
+  const K = { steps: "sunoutlook-alur-steps-v2", settings: "sunoutlook-alur-settings-v2", links: "sunoutlook-alur-links-v1", emails: "sunoutlook-alur-emails-v1", pin: "sunoutlook-alur-pin-v1", auto: "sunoutlook-alur-autoconnect-v1", live: "sunoutlook-alur-connected-v1", prog: "sunoutlook-alur-progress-v1", resume: "sunoutlook-alur-autoresume-v1" };
+  // read-only fallbacks from Kontrol Grup (never written here)
+  const GRUP = { links: "sunoutlook-grup-links-v1", store: "sunoutlook-grup-v1", emails: "sunoutlook-grup-emails-v1" };
+  const $ = (id) => document.getElementById(id);
+  const sessions = [];
+  let steps = loadSteps();
+  let settings = loadSettings();
+
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function loadSteps() {
+    const def = clone(C.DEFAULT_STEPS);
+    try {
+      const saved = JSON.parse(ls(K.steps) || "null");
+      if (Array.isArray(saved)) {
+        const map = new Map(saved.map((s) => [s.id, s]));
+        const old = C.OLD_STEP_DEFAULTS || {};
+        def.forEach((d) => { const s = map.get(d.id); if (s) ["x", "y", "x2", "y2", "wait"].forEach((f) => {
+          if (s[f] === undefined || s[f] === null || s[f] === "") return;
+          if (old[d.id] && old[d.id][f] && old[d.id][f].includes(Number(s[f]))) return; // upgrade stale default
+          d[f] = Number(s[f]);
+        }); });
+      }
+    } catch {}
+    return def;
+  }
+  function saveSteps() { ls(K.steps, JSON.stringify(steps.map((s) => ({ id: s.id, x: s.x, y: s.y, x2: s.x2, y2: s.y2, wait: s.wait })))); }
+  function loadSettings() {
+    const st = clone(C.DEFAULT_SETTINGS);
+    st.referral = "TRTN1_CMZQRSRPN";
+    try {
+      const raw = JSON.parse(ls(K.settings) || "null") || JSON.parse(ls("sunoutlook-alur-settings-v1") || "null");
+      if (raw) Object.assign(st, C.migrateSettings(raw));
+    } catch {}
+    st.kbVersion = C.DEFAULT_SETTINGS.kbVersion;
+    if (!st.keypad2) st.keypad2 = clone(C.DEFAULT_SETTINGS.keypad2);
+    return st;
+  }
+  function saveSettings() { ls(K.settings, JSON.stringify(settings)); }
+
+  function readSettingsForm() {
+    const num = (id, d) => { const n = parseInt($(id).value, 10); return Number.isFinite(n) ? n : d; };
+    settings.referral = $("referral").value.trim();
+    settings.password = $("password").value;
+    settings.stepWait = Math.max(200, num("stepWait", 1500));
+    settings.otpTimeout = Math.max(10, num("otpTimeout", 65)) * 1000;
+    settings.otpRetries = Math.max(0, Math.min(10, num("otpRetries", 3)));
+    settings.otpMode = $("otpMode").value;
+    settings.screenW = num("screenW", 1080); settings.screenH = num("screenH", 2640);
+    settings.typeKeyboard = $("typeKeyboard").checked;
+    try {
+      const kb = JSON.parse($("kbJson").value || "{}");
+      ["kbLetters", "kbNumbers", "kbToggle", "keypad", "keypad2"].forEach((k) => { if (kb[k]) settings[k] = kb[k]; });
+    } catch { log(null, "JSON keyboard tidak valid, diabaikan", "err"); }
+    saveSettings();
+  }
+  function fillSettingsForm() {
+    $("referral").value = settings.referral || "";
+    $("password").value = settings.password || "";
+    $("stepWait").value = settings.stepWait;
+    $("otpTimeout").value = Math.round(settings.otpTimeout / 1000);
+    $("otpRetries").value = settings.otpRetries;
+    $("otpMode").value = settings.otpMode;
+    $("screenW").value = settings.screenW; $("screenH").value = settings.screenH;
+    $("typeKeyboard").checked = !!settings.typeKeyboard;
+    $("kbJson").value = JSON.stringify({ kbLetters: settings.kbLetters, kbNumbers: settings.kbNumbers, kbToggle: settings.kbToggle, keypad: settings.keypad, keypad2: settings.keypad2 }, null, 1);
+  }
+
+  const TYPE_LABEL = { tap: "Ketuk", paste: "Tempel", password: "Password", otp: "OTP", swipe: "Swipe", wait: "Tunggu" };
+  function renderSteps() {
+    const cell = (s, f) => {
+      const usable = (f === "x" || f === "y") ? (s.type === "tap" || s.type === "swipe" || s.type === "otp" || s.type === "password") :
+        (f === "x2" || f === "y2") ? s.type === "swipe" : true;
+      if (!usable) return "<td>—</td>";
+      const v = s[f] == null ? "" : s[f];
+      return '<td class="num"><input type="number" data-step="' + esc(s.id) + '" data-f="' + f + '" value="' + esc(v) + '"></td>';
+    };
+    $("steps").innerHTML = steps.map((s) => "<tr><td class=mono>" + esc(s.id) + "</td><td>" + esc(s.label) + "</td><td>" + TYPE_LABEL[s.type] + "</td>" +
+      cell(s, "x") + cell(s, "y") + cell(s, "x2") + cell(s, "y2") + cell(s, "wait") + "</tr>").join("");
+    $("fromStep").innerHTML = steps.map((s, i) => '<option value="' + i + '">' + esc(s.id + " · " + s.label) + "</option>").join("");
+  }
+
+  function log(s, msg, cls) {
+    const out = $("out");
+    if (out.querySelector(".stamp") && out.childElementCount === 1 && /Belum ada/.test(out.textContent)) out.innerHTML = "";
+    const t = new Date().toLocaleTimeString("id-ID", { hour12: false });
+    const div = document.createElement("div");
+    div.innerHTML = '<span class="stamp">[' + t + "]</span> " + (s ? '<span class="ph">' + esc(s.name) + "</span> " : "") +
+      (cls === "err" ? '<span class="err">' + esc(msg) + "</span>" : esc(msg));
+    out.appendChild(div);
+    while (out.childElementCount > 600) out.removeChild(out.firstChild);
+    out.scrollTop = out.scrollHeight;
+  }
+
+  /* ----- phones ----- */
+  function applyLists() {
+    const items = C.parseLinks($("links").value, $("pin").value.trim());
+    const emails = $("emails").value.split(/\r?\n/).map((x) => x.trim()).filter((x) => x.includes("@"));
+    ls(K.links, $("links").value); ls(K.emails, $("emails").value); ls(K.pin, $("pin").value);
+    const old = new Map(sessions.map((s) => [s.token, s]));
+    const next = [];
+    items.forEach((it, i) => {
+      if (it.error) { log(null, it.error, "err"); return; }
+      let s = old.get(it.token);
+      if (!s) { s = C.newSession(it.token, it.pin, it.source); s.selected = true; s.flow = "idle"; s.stepIdx = -1; s.flowText = ""; s.onChange = paintRow; }
+      s.pin = it.pin || s.pin;
+      s.name = "HP " + (next.length + 1);
+      s.email = emails[next.length] || "";
+      old.delete(it.token);
+      next.push(s);
+    });
+    old.forEach((s) => { s.abort = true; C.closeSession(s); });
+    sessions.splice(0, sessions.length, ...next);
+    renderPhones();
+  }
+
+  function stClass(s) { return s.flow || "idle"; }
+  function rowHtml(s, i) {
+    const conn = s.status === "ok" ? "ok" : s.status === "err" ? "err" : s.status === "wait" ? "wait" : "idle";
+    const step = s.stepIdx >= 0 && steps[s.stepIdx] ? steps[s.stepIdx].id + " · " + steps[s.stepIdx].label : "—";
+    const flowLabel = { idle: "Siap", run: "Berjalan", otp: "Menunggu OTP", pause: "Dijeda", done: "Selesai — lanjutkan manual di HP", err: "Error", stop: "Dihentikan" }[s.flow] || s.flow;
+    return '<tr data-i="' + i + '">' +
+      '<td><input type="checkbox" class="sel" data-i="' + i + '"' + (s.selected ? " checked" : "") + "></td>" +
+      '<td class="mono">' + esc(s.name) + '<br><span class="hint">' + esc(s.token) + "</span></td>" +
+      '<td class="mono">' + (s.email ? esc(s.email) : '<span class="st err">belum ada email</span>') + (s.email && !hasVault(s.email) ? '<br><span class="st wait">belum diimpor</span>' : "") + "</td>" +
+      '<td><span class="st ' + conn + '">' + esc(s.statusText || "") + "</span>" + (s.screenW ? '<br><span class="hint">' + s.screenW + "×" + s.screenH + " → " + (s.streamPreviewW || "?") + "×" + (s.streamPreviewH || "?") + "</span>" : "") + "</td>" +
+      '<td class="mono">' + esc(step) + (progText(s) ? '<br><span class="hint">' + esc(progText(s)) + "</span>" : "") + "</td>" +
+      '<td><span class="st ' + stClass(s) + '">' + esc(flowLabel) + "</span>" + (s.flowText ? '<br><span class="hint">' + esc(s.flowText) + "</span>" : "") + "</td>" +
+      '<td><input type="text" class="motp" data-i="' + i + '" inputmode="numeric" maxlength="8" style="width:90px" value="' + esc(s.manualOtp || "") + '" placeholder="opsional"></td>' +
+      '<td><div class="toolbar" style="margin:0">' +
+        '<button class="btn btn-green btn-xs" data-act="start" data-i="' + i + '">Mulai</button>' +
+        '<button class="btn btn-amber btn-xs" data-act="pause" data-i="' + i + '">' + (s.paused ? "Lanjut" : "Jeda") + "</button>" +
+        '<button class="btn btn-red btn-xs" data-act="stop" data-i="' + i + '">Stop</button>' +
+        '<button class="btn btn-gray btn-xs" data-act="one" data-i="' + i + '">1 langkah</button>' +
+        (() => { const rp = !s.running && resumePoint(s); return rp && !rp.manual && steps[rp.idx] ? '<button class="btn btn-blue btn-xs" data-act="resume" data-i="' + i + '">Lanjutkan dari langkah ' + esc(steps[rp.idx].id) + "</button>" : (rp && rp.manual ? '<span class="hint">langkah 28 terputus: cek HP manual</span>' : ""); })() +
+      "</div></td></tr>";
+  }
+  function renderPhones() {
+    $("phones").innerHTML = sessions.length ? sessions.map(rowHtml).join("") : '<tr><td colspan="8" class="hint">Isi link share lalu tekan "Pasang link &amp; email".</td></tr>';
+    updateCounts();
+  }
+  function paintRow(s) {
+    const i = sessions.indexOf(s);
+    const tr = document.querySelector('#phones tr[data-i="' + i + '"]');
+    if (!tr) return;
+    const focused = document.activeElement && tr.contains(document.activeElement) && document.activeElement.classList.contains("motp");
+    if (focused) return; // don't clobber manual OTP typing
+    const tmp = document.createElement("tbody");
+    tmp.innerHTML = rowHtml(s, i);
+    tr.replaceWith(tmp.firstChild);
+    updateCounts();
+  }
+  function updateCounts() {
+    const c = (f) => sessions.filter(f).length;
+    $("counts").textContent = "HP: " + sessions.length + " · terhubung: " + c((s) => s.status === "ok") + " · berjalan: " + c((s) => s.flow === "run" || s.flow === "otp") + " · selesai: " + c((s) => s.flow === "done") + " · error: " + c((s) => s.flow === "err");
+  }
+  function hasVault(email) { try { return !!(window.SunTokens && SunTokens.getAccount(email)); } catch { return false; } }
+
+  /* ----- progress per phone (share id): last step + email, survives refresh ----- */
+  function progAll() { try { return JSON.parse(ls(K.prog) || "{}") || {}; } catch { return {}; } }
+  function getProg(s) { const p = progAll()[s.token]; return p && p.email && s.email && p.email.toLowerCase() === s.email.toLowerCase() ? p : null; }
+  function setProg(s, patch) {
+    if (unloading || !s.email) return;
+    const all = progAll(), cur = all[s.token] && all[s.token].email === s.email ? all[s.token] : { email: s.email };
+    Object.assign(cur, patch, { email: s.email, at: Date.now() });
+    if (s.run) cur.run = { otps: s.run.otps || {}, otpMark: s.run.otpMark || {}, otpBefore: s.run.otpBefore || {} };
+    all[s.token] = cur; ls(K.prog, JSON.stringify(all));
+  }
+  // Where to continue: a step that was running is re-run (password: from the field tap before it, field cleared first).
+  function resumePoint(s) {
+    const p = getProg(s); if (!p) return null;
+    const i = steps.findIndex((x) => x.id === p.id); if (i < 0) return null;
+    if (p.state === "done") {
+      if (steps[i].final) return null; // finished at 28
+      const j = p.jumpTo ? steps.findIndex((x) => x.id === p.jumpTo) : -1;
+      return { idx: j > i ? j : i + 1, p };
+    }
+    if (steps[i].final) return { idx: i, p, manual: true }; // never re-press Continue on its own
+    if (steps[i].type === "password" && i > 0 && steps[i - 1].type === "tap") return { idx: i - 1, p, clearPw: true };
+    return { idx: i, p };
+  }
+  function progText(s) {
+    const p = getProg(s); if (!p || !p.id) return "";
+    const tm = new Date(p.at).toLocaleTimeString("id-ID", { hour12: false });
+    const st = { running: "sedang berjalan", done: "selesai", error: "error", stopped: "dihentikan" }[p.state] || p.state;
+    return "Terakhir: langkah " + p.id + " (" + st + ", " + tm + ")";
+  }
+  let unloading = false;
+
+  // Remember which phones were connected so a page reload can reconnect them (cached guest token, no PIN check).
+  function liveList() { try { return JSON.parse(ls(K.live) || "[]") || []; } catch { return []; } }
+  function setLive(token, on) {
+    const l = new Set(liveList());
+    if (on) l.add(token); else l.delete(token);
+    ls(K.live, JSON.stringify([...l]));
+  }
+  let connecting = false;
+  async function connectSessions(list, why) {
+    if (connecting) return; // one connect round at a time
+    connecting = true; $("btnConnect").disabled = true;
+    try {
+      if (why) log(null, why);
+      // stagger starts (1.2 s apart) so many phones don't hit GemPhoneFarm at the same instant
+      await Promise.all(list.map((s, k) => C.sleep(k * 1200).then(() => C.connect(s)).then((ok) => { if (ok) setLive(s.token, true); })
+        .catch((e) => { s.status = "err"; s.statusText = e.message || "Gagal"; paintRow(s); })));
+    } finally { connecting = false; $("btnConnect").disabled = false; renderPhones(); }
+  }
+  async function connectAll() {
+    if (connecting) return;
+    applyLists();
+    await connectSessions(sessions.filter((s) => !(s.status === "ok" && s.ws)));
+  }
+
+  /* ----- OTP reading (same SunOutlook vault + /api proxy as Kontrol Grup), max 5 at once ----- */
+  let otpActive = 0; const otpQueue = [];
+  async function otpSlot(fn) {
+    if (otpActive >= 5) await new Promise((r) => otpQueue.push(r));
+    otpActive++;
+    try { return await fn(); } finally { otpActive--; const n = otpQueue.shift(); if (n) n(); }
+  }
+  // Read inbox via the same-origin /api proxy (server-side token refresh).
+  // Browser POST to login.microsoftonline.com fails for some imported tokens
+  // (AADSTS90023: cross-origin token redemption not allowed for this client type).
+  async function fetchOtpRows(email) {
+    return otpSlot(async () => {
+      const acc = SunTokens.getAccount(email);
+      if (!acc) throw new Error("Email belum diimpor di tab Impor");
+      if (!acc.refresh_token || !acc.client_id) throw new Error("Akun belum lengkap (refresh token / client ID).");
+      const res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          action: "mail_read",
+          email: acc.email,
+          client_id: acc.client_id,
+          refresh_token: acc.refresh_token,
+          mailbox: "both",
+          limit: 8
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data && data.refresh_token) {
+        SunTokens.updateAccount(acc.email, { refresh_token: data.refresh_token, token_renewed_at: Date.now() });
+      }
+      if (res.status === 401 && data && (data.error || "").indexOf("sandi") === -1 && data.code !== "invalid_key") {
+        throw new Error(data.error || "Sesi habis. Masuk lagi.");
+      }
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "Gagal membaca inbox lewat server.");
+      }
+      return SunOutlook.summarizeMessages(data.messages || []);
+    });
+  }
+
+  /* ----- runner ----- */
+  function makeCtx(s) {
+    return {
+      sleep: async (ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (s.abort) throw new Error("Dihentikan"); await C.sleep(Math.min(200, ms)); } },
+      checkpoint: async () => {
+        if (s.abort) throw new Error("Dihentikan");
+        if (s.paused) { const prev = s.flow; s.flow = "pause"; paintRow(s); while (s.paused && !s.abort) await C.sleep(250); if (s.abort) throw new Error("Dihentikan"); s.flow = prev === "pause" ? "run" : prev; paintRow(s); }
+      },
+      changed: (x) => { if (x.phase === "otp") { s.flow = "otp"; } paintRow(s); },
+      log: (x, m, cls) => { s.flowText = m; paintRow(s); log(s, m, cls); },
+      fetchOtpRows,
+      manualOtp: () => s.manualOtp || ""
+    };
+  }
+
+  async function runPhone(s, fromIdx, onlyOne, opts) {
+    opts = opts || {};
+    if (s.running) { log(s, "Masih berjalan (" + (steps[s.stepIdx] ? "langkah " + steps[s.stepIdx].id : "") + "). Tekan Stop dulu kalau mau jalankan 1 langkah.", "err"); return; }
+    if (s.status !== "ok" || !s.ws) { log(s, "Belum terhubung", "err"); return; }
+    readSettingsForm();
+    if (!settings.referral && !onlyOne) { log(s, "Isi kode referral dulu", "err"); return; }
+    s.running = true; s.abort = false; s.paused = s.paused || false; s.jumpTo = null;
+    if (fromIdx === 0 && !onlyOne) s.run = { otps: {}, otpMark: {} };
+    if (!s.run && opts.restoreRun) s.run = JSON.parse(JSON.stringify(opts.restoreRun)); // after refresh: keep OTP marks / used codes
+    s.run = s.run || { otps: {}, otpMark: {} };
+    if (opts.clearPw) s.clearPwNext = true;
+    const ctx = makeCtx(s);
+    s.flow = "run"; paintRow(s);
+    // "1 langkah": run exactly steps[fromIdx] and nothing else.
+    const last = onlyOne ? fromIdx : steps.length - 1;
+    try {
+      for (let i = fromIdx; i <= last; i++) {
+        await ctx.checkpoint();
+        const step = steps[i];
+        s.stepIdx = i; s.flow = "run"; s.flowText = ""; paintRow(s);
+        if (!onlyOne) setProg(s, { id: step.id, state: "running", active: true, jumpTo: null });
+        const msg = await C.runStep(s, step, settings, ctx);
+        if (!onlyOne) setProg(s, { id: step.id, state: "done", active: !step.final, jumpTo: s.jumpTo || null });
+        if (step.type === "otp") s.manualOtp = "";
+        s.flow = "run"; s.flowText = msg; paintRow(s);
+        log(s, "Langkah " + step.id + " · " + step.label + " → " + msg);
+        if (step.final) { s.flow = "done"; s.flowText = "Selesai — lanjutkan manual di HP"; log(s, "Selesai di langkah 28. Lanjutkan manual di HP. Tidak ada pembacaan layar sesudahnya."); break; }
+        if (s.jumpTo) { // e.g. "You're all ready!" seen during 16–18 → continue at 19 ($0.00, lalu Get Started)
+          const j = steps.findIndex((x) => x.id === s.jumpTo); s.jumpTo = null;
+          if (j > i) {
+            if (onlyOne) { s.flow = "idle"; s.flowText = "Lompat ke " + steps[j].id; $("fromStep").value = String(j); log(s, "Berikutnya: " + steps[j].id + " · " + steps[j].label + " (belum dijalankan)"); break; }
+            await ctx.sleep(2500); i = j - 1; continue;
+          }
+        }
+        if (onlyOne) {
+          s.flow = "idle"; s.flowText = "1 langkah selesai (" + step.id + ")";
+          const nxt = Math.min(i + 1, steps.length - 1);
+          $("fromStep").value = String(nxt); // advance selector only; do not run it
+          log(s, "1 langkah selesai. Berikutnya: " + steps[nxt].id + " · " + steps[nxt].label + " (belum dijalankan)");
+          break;
+        }
+        if (i < last) await ctx.sleep(Number.isFinite(step.wait) && step.wait > 0 ? step.wait : settings.stepWait);
+      }
+    } catch (e) {
+      if (unloading) return;
+      const lost = !s.abort && (!s.ws || s.ws.readyState !== 1 || /Tidak terhubung|Koneksi terputus/.test(e.message || ""));
+      s.flow = s.abort ? "stop" : "err"; s.flowText = e.message || String(e);
+      log(s, "Langkah " + (steps[s.stepIdx] ? steps[s.stepIdx].id : "?") + ": " + s.flowText, "err");
+      if (!onlyOne) setProg(s, { state: lost ? "running" : s.abort ? "stopped" : "error", active: lost });
+      if (lost && !onlyOne) { s.running = false; paintRow(s); reconnectAndResume(s); return; }
+    } finally { if (!unloading) { s.running = false; paintRow(s); } }
+  }
+
+  // Connection dropped mid-run: reconnect with the same back-off as GemPhoneFarm throttling (15/30/60/60/60 s), then resume.
+  async function reconnectAndResume(s) {
+    if (s.reconnecting) return; s.reconnecting = true;
+    try {
+      const waits = [15, 30, 60, 60, 60];
+      for (let k = 0; k < waits.length; k++) {
+        log(s, "Koneksi terputus → sambung ulang (percobaan " + (k + 1) + "/" + waits.length + ")");
+        C.closeSession(s);
+        let ok = false; try { ok = await C.connect(s); } catch (e) {}
+        if (ok && s.ws) { setLive(s.token, true); break; }
+        if (k === waits.length - 1) { log(s, "Gagal sambung ulang setelah " + waits.length + "× — tekan Hubungkan lalu 'Lanjutkan'", "err"); return; }
+        for (let left = waits[k]; left > 0; left--) { if (s.abort) return; s.status = "wait"; s.statusText = "Terputus, sambung ulang dalam " + left + " dtk"; paintRow(s); await C.sleep(1000); }
+      }
+      log(s, "Tersambung lagi");
+      await resumePhone(s, "setelah terputus");
+    } finally { s.reconnecting = false; }
+  }
+  async function resumePhone(s, why, force) {
+    const rp = resumePoint(s);
+    if (!rp) { paintRow(s); return; }
+    if (rp.manual) { log(s, "Terputus di langkah 28 — tidak dilanjutkan otomatis. Cek HP manual.", "err"); paintRow(s); return; }
+    if (!force && !$("autoResume").checked) { log(s, "Bisa dilanjutkan dari langkah " + steps[rp.idx].id + " (tekan 'Lanjutkan')"); paintRow(s); return; }
+    for (let t = 0; t < 40 && !s.screenW && s.ws; t++) await C.sleep(250); // wait for wm size
+    await C.sleep(1500);
+    log(s, "Lanjut " + why + " dari langkah " + steps[rp.idx].id + " · " + steps[rp.idx].label + (rp.clearPw ? " (kolom password dikosongkan dulu)" : ""));
+    runPhone(s, rp.idx, false, { restoreRun: rp.p.run, clearPw: rp.clearPw });
+  }
+
+  function selected() { return sessions.filter((s) => s.selected); }
+  function startAll() { const from = parseInt($("fromStep").value, 10) || 0; const t = selected(); if (!t.length) return log(null, "Pilih minimal satu HP", "err"); log(null, "Mulai " + t.length + " HP dari langkah " + steps[from].id); t.forEach((s) => runPhone(s, from, false)); }
+  function stopAll() { sessions.forEach((s) => { s.abort = true; s.paused = false; }); log(null, "Stop semua"); }
+  function oneStepAll() { const from = parseInt($("fromStep").value, 10) || 0; selected().forEach((s) => runPhone(s, from, true)); }
+
+  /* ----- events ----- */
+  $("btnApply").addEventListener("click", applyLists);
+  $("btnConnect").addEventListener("click", connectAll);
+  $("btnDisconnect").addEventListener("click", () => { sessions.forEach((s) => { s.abort = true; s.reconnecting = false; C.closeSession(s); s.status = "idle"; s.statusText = "Belum terhubung"; setLive(s.token, false); }); renderPhones(); });
+  $("autoConnect").addEventListener("change", () => ls(K.auto, $("autoConnect").checked ? "1" : "0"));
+  $("autoResume").addEventListener("change", () => ls(K.resume, $("autoResume").checked ? "1" : "0"));
+  $("btnStart").addEventListener("click", startAll);
+  $("btnStop").addEventListener("click", stopAll);
+  $("btnOneStep").addEventListener("click", oneStepAll);
+  $("btnClearLog").addEventListener("click", () => { $("out").innerHTML = ""; });
+  $("btnResetSteps").addEventListener("click", () => { if (!confirm("Kembalikan semua koordinat ke default?")) return; steps = clone(C.DEFAULT_STEPS); saveSteps(); renderSteps(); });
+  $("steps").addEventListener("input", (e) => {
+    const inp = e.target.closest("input[data-step]"); if (!inp) return;
+    const st = steps.find((s) => s.id === inp.getAttribute("data-step")); if (!st) return;
+    const v = inp.value.trim(); st[inp.getAttribute("data-f")] = v === "" ? undefined : Number(v); saveSteps();
+  });
+  ["referral", "password", "stepWait", "otpTimeout", "otpRetries", "otpMode", "screenW", "screenH", "typeKeyboard", "kbJson"].forEach((id) => $(id).addEventListener("change", readSettingsForm));
+  $("chkAll").addEventListener("change", () => { sessions.forEach((s) => { s.selected = $("chkAll").checked; }); renderPhones(); });
+  $("phones").addEventListener("change", (e) => { if (e.target.classList.contains("sel")) { const s = sessions[+e.target.getAttribute("data-i")]; if (s) s.selected = e.target.checked; } });
+  $("phones").addEventListener("input", (e) => { if (e.target.classList.contains("motp")) { const s = sessions[+e.target.getAttribute("data-i")]; if (s) s.manualOtp = e.target.value.trim(); } });
+  $("phones").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const s = sessions[+b.getAttribute("data-i")]; if (!s) return;
+    const act = b.getAttribute("data-act"), from = parseInt($("fromStep").value, 10) || 0;
+    if (act === "start") runPhone(s, from, false);
+    else if (act === "one") runPhone(s, from, true);
+    else if (act === "resume") { if (s.status !== "ok" || !s.ws) { log(s, "Hubungkan dulu, lalu tekan Lanjutkan", "err"); return; } resumePhone(s, "manual", true); }
+    else if (act === "stop") { s.abort = true; s.paused = false; }
+    else if (act === "pause") { s.paused = !s.paused; log(s, s.paused ? "Dijeda (kerjakan captcha/verifikasi manual)" : "Lanjut"); paintRow(s); }
+  });
+  window.addEventListener("pagehide", () => { unloading = true; sessions.forEach((s) => C.closeSession(s)); });
+
+  /* ----- init ----- */
+  function firstNonEmpty(...vals) { for (const v of vals) if (v && String(v).trim()) return v; return ""; }
+  let grupStore = {}; try { grupStore = JSON.parse(ls(GRUP.store) || "{}") || {}; } catch {}
+  $("links").value = firstNonEmpty(ls(K.links), ls(GRUP.links), grupStore.links);
+  $("emails").value = firstNonEmpty(ls(K.emails), ls(GRUP.emails));
+  $("pin").value = firstNonEmpty(ls(K.pin), grupStore.pin);
+  fillSettingsForm();
+  renderSteps();
+  applyLists();
+  $("autoConnect").checked = ls(K.auto) !== "0"; // default on
+  $("autoResume").checked = ls(K.resume) !== "0"; // default on
+  if ($("autoConnect").checked) {
+    const want = new Set(liveList());
+    const list = sessions.filter((s) => want.has(s.token));
+    if (list.length) connectSessions(list, "Sambung otomatis " + list.length + " HP yang tadi terhubung").then(() => {
+      // Refresh in the middle of a run: continue only phones whose run was active (toggle "Lanjut otomatis").
+      list.forEach((s) => { const p = getProg(s); if (s.status === "ok" && s.ws && p && p.active) resumePhone(s, "setelah refresh"); });
+    });
+  }
+})();
+</script>
+</body>
+</html>
