@@ -65,7 +65,18 @@
     const headers = Object.assign({ Accept: "application/json" }, env.extraHeaders);
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = "Bearer " + token;
-    const res = await env.fetch(API + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    // Timeout 20 detik: request yang nyangkut di server jangan menggantung
+    // selamanya (pernah: validate tidak balik-balik, kartu HP macet di "Menghubungkan…").
+    let ctrl = null, to = null;
+    try {
+      if (typeof AbortController !== "undefined") { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000); }
+    } catch (e) {}
+    let res;
+    try {
+      res = await env.fetch(API + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl ? ctrl.signal : undefined });
+    } catch (e) {
+      return { status: 0, json: { message: "Permintaan ke GemPhoneFarm timeout (20 dtk)" }, retryAfter: 0 };
+    } finally { if (to) clearTimeout(to); }
     let json = null;
     try { json = await res.json(); } catch {}
     let retryAfter = 0;
@@ -186,6 +197,29 @@
     if (exp && exp < Date.now() + 60000) return null;
     return c.guestToken;
   }
+  // Satu HP, satu sesi tamu: validate baru MENCABUT sesi tamu yang lama
+  // (terbukti 10 Des 2026: validate ke-2 membuat token pertama 401 "Session
+  // expired or revoked"). Jadi /debug, iframe Layar di dalamnya, dan tab
+  // /layar tidak boleh validate HP yang sama bersamaan — yang satu validate,
+  // yang lain harus memakai token hasil validate itu dari cache bersama.
+  // Kunci ini (localStorage, satu origin) menandai siapa yang sedang validate.
+  const VALIDATE_LOCK_KEY = "sunoutlook-validate-lock-v1";
+  function validateLockOwner(token) {
+    try {
+      const l = JSON.parse(localStorage.getItem(VALIDATE_LOCK_KEY) || "null");
+      if (l && l.token === token && Date.now() - l.at < 15000) return l;
+    } catch (e) {}
+    return null;
+  }
+  function takeValidateLock(token) {
+    try { localStorage.setItem(VALIDATE_LOCK_KEY, JSON.stringify({ token: token, at: Date.now() })); } catch (e) {}
+  }
+  function clearValidateLock(token) {
+    try {
+      const l = JSON.parse(localStorage.getItem(VALIDATE_LOCK_KEY) || "null");
+      if (l && l.token === token) localStorage.removeItem(VALIDATE_LOCK_KEY);
+    } catch (e) {}
+  }
   function storeGuest(s, guestToken) {
     try {
       const c = guestCache();
@@ -200,7 +234,7 @@
     return typeof m === "string" ? m : "";
   }
   function isThrottled(r) { return r && (r.status === 429 || /throttl|too many/i.test(msgOf(r))); }
-  const BACKOFF = [15, 30, 60, 60, 60];
+  const BACKOFF = [10, 20, 30]; // total maks ~60 dtk, lalu gagal dengan pesan jelas
 
   // Wait (visibly) while GemPhoneFarm rate-limits us. Returns false if cancelled.
   async function backoffWait(s, attempt, r, what) {
@@ -242,21 +276,48 @@
     if (guest) {
       s.status = "wait"; s.statusText = "Membuka stream (sesi tersimpan)…"; changed(s);
       st = await callWithBackoff(s, "stream", () => api("POST", "/v1/phone-shares/start-stream", { token: guest, body: {} }));
-      if (st.status === 401 || st.status === 403) { storeGuest(s, null); guest = null; st = null; }
-      else if (!(st.status === 200 && st.json && st.json.data && st.json.data.stream_url)) {
-        if (isThrottled(st)) return fail(msgOf(st) || "Terlalu banyak permintaan");
+      if (st.status === 401 || st.status === 403) {
+        // Sesi dicabut — kemungkinan halaman/tab lain baru saja validate HP
+        // yang sama. JANGAN langsung validate lagi (itu akan mencabut sesi
+        // mereka juga); beri kesempatan token baru masuk ke cache, coba sekali lagi.
+        await sleep(2000);
+        const fresh = cachedGuest(s);
+        if (fresh && fresh !== guest) {
+          guest = fresh;
+          st = await callWithBackoff(s, "stream", () => api("POST", "/v1/phone-shares/start-stream", { token: guest, body: {} }));
+        }
+        if (st.status === 401 || st.status === 403) { storeGuest(s, null); guest = null; st = null; }
+      }
+      if (st && !(st.status === 200 && st.json && st.json.data && st.json.data.stream_url)) {
+        if (isThrottled(st)) return fail(msgOf(st) || "Terlalu banyak permintaan — tunggu 1 menit, jangan tekan Hubungkan berkali-kali");
         storeGuest(s, null); guest = null; st = null;
       }
     }
     // 2) PIN validate (rate-limited locally to 5/min like grup.html, plus 429 back-off).
     if (!guest) {
-      s.status = "wait"; s.statusText = "Memeriksa PIN…"; changed(s);
-      const v = await callWithBackoff(s, "PIN", () => limitedValidate(() => api("POST", "/v1/phone-shares/" + s.token + "/validate", { body: { pin: String(s.pin) } })));
-      const d = v.json && v.json.data;
-      if (!(v.status === 200 && v.json && v.json.success && d && d.guestToken)) return fail(msgOf(v) || ("PIN ditolak (" + v.status + ")"));
-      if (d.permission && d.permission !== "control") return fail("View Only — butuh Full Control");
-      guest = d.guestToken;
-      storeGuest(s, guest);
+      // Halaman/tab lain mungkin sedang validate HP yang sama — tunggu dulu
+      // dan pakai token dari cache kalau sudah ada, supaya tidak saling cabut sesi.
+      for (let w = 0; w < 10 && !s.cancelConnect; w++) {
+        const g2 = cachedGuest(s);
+        if (g2) { guest = g2; break; }
+        if (!validateLockOwner(s.token)) break;
+        s.status = "wait"; s.statusText = "Menunggu validasi dari tab lain…"; changed(s);
+        await sleep(1000);
+      }
+      if (s.cancelConnect) return false;
+      if (!guest) {
+        s.status = "wait"; s.statusText = "Memeriksa PIN…"; changed(s);
+        takeValidateLock(s.token);
+        let v;
+        try {
+          v = await callWithBackoff(s, "PIN", () => limitedValidate(() => api("POST", "/v1/phone-shares/" + s.token + "/validate", { body: { pin: String(s.pin) } })));
+        } finally { clearValidateLock(s.token); }
+        const d = v.json && v.json.data;
+        if (!(v.status === 200 && v.json && v.json.success && d && d.guestToken)) return fail(msgOf(v) || ("PIN ditolak (" + v.status + ")"));
+        if (d.permission && d.permission !== "control") return fail("View Only — butuh Full Control");
+        guest = d.guestToken;
+        storeGuest(s, guest);
+      }
     }
     s.guestToken = guest;
     if (!st) {

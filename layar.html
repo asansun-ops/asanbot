@@ -573,9 +573,17 @@
     return AC.connect(p.s).catch(function (e) { log("#" + p.name + ": " + (e && e.message || e), "err"); });
   }
   async function connectAll(list) {
-    var q = (list || phones).filter(function (p) { return p.s.status !== "ok"; }), i = 0;
-    async function worker() { while (i < q.length) { var p = q[i++]; seedGuest(p.s.token, p.s.pin); try { await AC.connect(p.s); } catch (e) { log("#" + p.name + ": " + (e && e.message || e), "err"); } refresh(p); } }
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    // Berurutan, satu HP demi satu (dijeda ~1,5 dtk): validate dua HP tidak
+    // bertabrakan di detik yang sama, dan HP berikutnya bisa memakai token
+    // dari cache bersama yang baru ditulis — validate baru mencabut sesi lama.
+    var q = (list || phones).filter(function (p) { return p.s.status !== "ok"; });
+    for (var i = 0; i < q.length; i++) {
+      var p = q[i];
+      seedGuest(p.s.token, p.s.pin);
+      try { await AC.connect(p.s); } catch (e) { log("#" + p.name + ": " + (e && e.message || e), "err"); }
+      refresh(p);
+      if (i < q.length - 1) await AC.sleep(1500);
+    }
   }
   // Email di baris yang sama dengan tautan; baris berisi email saja dipasangkan ke tautan berikutnya yang belum punya email.
   function addFromText(text, defPin) {
@@ -764,7 +772,15 @@
   });
 
   showCfg(); applyRender(); applySyncMode(); updateTop();
-  if (phones.length) { $("addpanel").open = false; connectAll(); }
+  if (phones.length) {
+    $("addpanel").open = false;
+    var embedded = false;
+    try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+    // Di dalam /debug, halaman induk validate dulu; iframe menunggu 4 detik
+    // lalu memakai token dari cache bersama (tanpa validate lagi).
+    if (embedded) setTimeout(function () { connectAll(); }, 4000);
+    else connectAll();
+  }
   window.addEventListener("beforeunload", function () { phones.forEach(function (p) { try { AC.closeSession(p.s); } catch (e) {} }); });
 })();
 </script>
