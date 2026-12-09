@@ -59,6 +59,8 @@
   .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:8px; }
   .toolbar.sticky { position:sticky; top:0; z-index:8; background:var(--bg); border-bottom:1px solid #334155; padding:8px 0; margin-bottom:8px; }
   .hint { color:var(--muted); font-size:0.72rem; margin-top:6px; line-height:1.45; }
+  .captcha-banner { display:flex; gap:8px; align-items:center; background:#451a03; border:1px solid #f59e0b; color:#fde68a; border-radius:10px; padding:10px 12px; font-size:0.85rem; margin:0 0 8px; }
+  .captcha-banner button { margin-left:auto; }
   .help { background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-top:8px; font:0.72rem/1.5 ui-monospace,Menlo,monospace; color:#cbd5e1; white-space:pre-wrap; }
   table { width:100%; border-collapse:collapse; font-size:0.76rem; }
   th, td { text-align:left; padding:6px 5px; border-bottom:1px solid #334155; vertical-align:middle; }
@@ -180,6 +182,10 @@
     <p class="hint">Isi email dan referral langsung di kotak tiap HP (satu per baris). Baris yang sedang jalan ditandai <b>▶</b> dan nomornya, dan kotak menggulir ke baris itu. Yang gagal bertanda <b>✗</b> merah. Tiap HP punya tombol sendiri. <b>Hubungkan</b> / <b>Putuskan</b> di sebelah Mulai hanya untuk HP itu. Kotak di judul kolom untuk <b>Pilih semua</b> (Shift+klik untuk pilih rentang). Tombol <b>Jalankan</b> di atas hanya menjalankan HP yang dicentang, bukan HP lain yang kebetulan terhubung. <b>Mulai</b> di baris hanya menjalankan HP itu. <b>Jeda</b> menahan sejenak (termasuk saat menunggu OTP atau sleep); tekan <b>Lanjut</b> untuk meneruskan. <b>Stop</b> langsung menghentikan HP itu, termasuk di tengah otp get atau sleep. <b>1 langkah</b> menjalankan langkah berikutnya saja. Kalau HP berhenti atau error, muncul daftar langkah dan tombol <b>Lanjutkan</b> — pilih langkah yang mau dilanjut, lalu tekan Lanjutkan. <b>Stop</b> langsung menghentikan HP itu dalam setiap keadaan, termasuk saat terputus atau sedang menyambung ulang. Kalau koneksi putus atau sesi berakhir di tengah skrip, HP itu disambung ulang otomatis (sesi tersimpan didahulukan, cek PIN tetap dibatasi 5 per 60 detik) lalu perintah yang gagal diulang, juga saat tab /debug tidak sedang dibuka. HP lain yang sedang berjalan tidak ikut berhenti. Tombol Stop di atas menghentikan semua HP.</p>
   </div>
 
+  <div id="captchaBanner" class="captcha-banner" style="display:none">
+    <span class="cap-text">CAPTCHA muncul — geser manual di layar di bawah, lalu tekan Lanjutkan.</span>
+    <button type="button" class="btn btn-orange btn-xs" onclick="document.querySelector('.layar-panel').scrollIntoView({behavior:'smooth'})">Lihat Layar</button>
+  </div>
   <details class="panel layar-panel" open>
     <summary><b>Layar HP</b> — pantau langkah di halaman yang sama</summary>
     <p class="hint">Begitu HP terhubung, layarnya langsung tampil di sini — tidak perlu pindah tab. Saat skrip jalan, tiap langkah kelihatan di layar ini dan di Log di bawah; kalau ada langkah yang salah, langsung kelihatan dan bisa ditekan <b>Stop</b> / <b>Jeda</b>. Tutup panel ini dengan mengklik judulnya kalau mau hemat tempat. FPS layar diatur di toolbar Layar di dalam panel (default <b>Rendah</b>, hemat data). <a href="/layar" style="color:#bbf7d0">Buka Layar di tab penuh &rarr;</a></p>
@@ -248,8 +254,9 @@ Captcha (deteksi + jeda, geser manual — TIDAK ada pemecah otomatis):
   captcha jeda             jeda manual sekarang (untuk captcha slider gambar tanpa teks).
   captcha auto on          deteksi otomatis nyala (bawaan: nyala, cek tiap 20 detik saat skrip jalan).
   captcha auto off         deteksi otomatis mati.
-  Kalau captcha ketemu, skrip berhenti dan log "CAPTCHA muncul — HP dijeda". Geser manual di layar
-  sampai selesai, lalu tekan Lanjutkan. Tombol "Cek Captcha" di baris HP juga bisa dipakai kapan saja.
+  Setelah otp get / otp paste / otp tap, web otomatis cek ada captcha/tidak. Kalau ada, skrip dijeda
+  dan captcha-nya dimunculkan di panel Layar di bawah (HP itu jadi layar besar) — geser manual di situ,
+  lalu tekan Lanjutkan. Tombol "Cek Captcha" di baris HP juga bisa dipakai kapan saja.
   Deteksi membaca teks layar (uiautomator dump); slider gambar murni tanpa teks tidak terdeteksi,
   jadi pakai "captcha jeda" manual. Kirim screenshot/teks captcha-nya supaya kata deteksinya ditambah.
 

@@ -2534,10 +2534,10 @@
       return;
     }
     if (st.type === "keyevent") { await raceAbort(s, C.sendShell(s, "input keyevent " + st.code, 8000)); return; }
-    if (st.type === "otpget") { await otpGet(s, st, resume); return; }
-    if (st.type === "otppaste") { await otpPaste(s); return; }
-    if (st.type === "otptap") { await otpTap(s); return; }
-    if (st.type === "otptap1") { await otpTap1(s); return; }
+    if (st.type === "otpget") { await otpGet(s, st, resume); await checkCaptchaAfterOtp(s); return; }
+    if (st.type === "otppaste") { await otpPaste(s); await checkCaptchaAfterOtp(s); return; }
+    if (st.type === "otptap") { await otpTap(s); await checkCaptchaAfterOtp(s); return; }
+    if (st.type === "otptap1") { await otpTap1(s); await checkCaptchaAfterOtp(s); return; }
     if (st.type === "captchacheck") { const hit = await raceAbort(s, checkCaptcha(s)); if (hit) captchaPause(s, hit); else log(s, "Cek captcha: tidak ada captcha di layar."); return; }
     if (st.type === "captchahold") { captchaPause(s, "manual"); return; }
     if (st.type === "captchaauto") { s.captchaAuto = !!st.on; log(s, "Deteksi captcha otomatis: " + (s.captchaAuto ? "nyala (cek tiap 20 detik)" : "mati")); return; }
@@ -2843,6 +2843,7 @@
       s.paused = false;
       wakeWait(s);
       log(s, "Lanjut dari jeda.");
+      hideCaptchaBanner();
     } else {
       s.paused = true;
       if (s.runStepN) s.resumeN = s.runStepN;
@@ -2877,9 +2878,39 @@
     s.paused = true;
     wakeWait(s);
     log(s, "CAPTCHA muncul" + (hit ? " (" + hit + ")" : "") + " \u2014 HP dijeda. Geser manual di layar sampai selesai, lalu tekan Lanjutkan.", "err");
+    showCaptcha(s, hit);
     paintRow(s);
     renderSteps();
     return true;
+  }
+
+
+  // Tampilkan captcha di layar: banner di halaman Debug + panel Layar dibuka
+  // dan HP ini dijadikan layar besar di iframe /layar, supaya bisa digeser
+  // langsung di situ. Layar di Debug dan Layar di tab /layar punya daftar HP
+  // sendiri — kalau HP ini belum ada di daftar Layar, pasang tautannya di sana dulu.
+  function showCaptcha(s, hit) {
+    var b = $("captchaBanner");
+    if (b) {
+      b.style.display = "";
+      var t = b.querySelector(".cap-text");
+      if (t) t.textContent = "CAPTCHA muncul di " + (s.name || "HP") + (hit ? " (" + hit + ")" : "") + " — geser manual di layar di bawah, lalu tekan Lanjutkan.";
+    }
+    var panel = document.querySelector(".layar-panel");
+    if (panel) { panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    try {
+      var fr = document.querySelector("iframe.layar-frame");
+      if (fr && fr.contentWindow) fr.contentWindow.postMessage({ type: "asanbot-captcha", token: s.token || "", name: s.name || "" }, "*");
+    } catch (e) {}
+  }
+  function hideCaptchaBanner() { var b = $("captchaBanner"); if (b) b.style.display = "none"; }
+  // Setelah get verification code: cek ada captcha/tidak. Kalau ada, jeda
+  // dan tampilkan di layar supaya digeser manual.
+  async function checkCaptchaAfterOtp(s) {
+    if (isAborted(s) || s.paused) return;
+    let hit = null;
+    try { hit = await raceAbort(s, checkCaptcha(s)); } catch (e) { if (isAborted(s)) throw e; return; }
+    if (hit && !isAborted(s)) captchaPause(s, hit);
   }
 
   function clearStartFlags(s) {

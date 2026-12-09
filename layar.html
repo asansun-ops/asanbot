@@ -35,6 +35,8 @@
   .syncbtn.on { background:#1d4ed8; border-color:#3b82f6; color:#fff; }
   .hint { font-size:.74rem; color:var(--muted); margin-top:6px; }
   #log { font-size:.74rem; color:#cbd5e1; max-height:84px; overflow:auto; font-family:ui-monospace,Menlo,Consolas,monospace; margin-bottom:8px; }
+  .captcha-banner { display:flex; gap:8px; align-items:center; background:#451a03; border:1px solid #f59e0b; color:#fde68a; border-radius:10px; padding:10px 12px; font-size:.85rem; margin:0 0 8px; }
+  .captcha-banner button { margin-left:auto; }
   #log div.err { color:#fca5a5; } #log div.ok { color:#86efac; }
   #stage { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
   #master { flex:0 0 auto; display:flex; gap:10px; align-items:stretch; }
@@ -134,6 +136,7 @@
   </div>
   <p class="hint" style="margin:-4px 0 8px">WebGL memakai GPU jadi layar besar lebih halus; kalau patah, coba WebGL + "Master saja" supaya CPU tidak decode semua HP sekaligus. <b>Sinkron Nyala</b> = semua HP di-decode dan ketukan dikirim ke semua HP yang dicentang; <b>Sinkron Mati</b> = cuma master yang jalan. Stream tetap WebSocket (WebRTC tidak disediakan API tautan share), server VN otomatis dari GemPhoneFarm.</p>
   <div id="log"></div>
+  <div id="captchaBanner" class="captcha-banner" style="display:none"><b>CAPTCHA</b><span class="cap-text"></span><span>— geser manual di layar besar ini, lalu tekan Lanjutkan di Debug.</span><button type="button" class="btn" onclick="document.getElementById('captchaBanner').style.display='none'">Selesai</button></div>
 
   <div id="stage">
     <div id="master">
@@ -705,6 +708,24 @@
     var saved = JSON.parse(localStorage.getItem(PH_KEY) || "[]");
     saved.forEach(function (r) { if (r && r.token && r.pin) addPhone(r.token, r.pin, r.email, r.name, r.sel); });
   } catch (e) {}
+
+  // Pesan dari /debug: captcha terdeteksi di satu HP — jadikan HP itu layar besar
+  // supaya captcha-nya kelihatan dan bisa digeser manual di sini.
+  window.addEventListener("message", function (ev) {
+    var d = ev.data || {};
+    if (!d || d.type !== "asanbot-captcha") return;
+    var p = phones.find(function (x) { return d.token && x.s.token && x.s.token.toLowerCase() === String(d.token).toLowerCase(); }) || phones.find(function (x) { return d.name && x.name === d.name; });
+    var b = $("captchaBanner");
+    if (b) { b.style.display = ""; var t = b.querySelector(".cap-text"); if (t) t.textContent = "muncul di #" + (p ? p.name : (d.name || "HP")); }
+    if (p) {
+      setMaster(p);
+      var el = $("mscreen"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      log("CAPTCHA di #" + p.name + " — geser manual di layar besar, lalu tekan Lanjutkan di Debug.", "err");
+    } else {
+      log("CAPTCHA terdeteksi di Debug, tapi HP ini belum ada di daftar Layar — pasang tautannya di atas dulu.", "err");
+    }
+  });
+
   showCfg(); applyRender(); applySyncMode(); updateTop();
   if (phones.length) { $("addpanel").open = false; connectAll(); }
   window.addEventListener("beforeunload", function () { phones.forEach(function (p) { try { AC.closeSession(p.s); } catch (e) {} }); });
