@@ -182,6 +182,15 @@
     <p class="hint">Isi email dan referral langsung di kotak tiap HP (satu per baris). Baris yang sedang jalan ditandai <b>▶</b> dan nomornya, dan kotak menggulir ke baris itu. Yang gagal bertanda <b>✗</b> merah. Tiap HP punya tombol sendiri. <b>Hubungkan</b> / <b>Putuskan</b> di sebelah Mulai hanya untuk HP itu. Kotak di judul kolom untuk <b>Pilih semua</b> (Shift+klik untuk pilih rentang). Tombol <b>Jalankan</b> di atas hanya menjalankan HP yang dicentang, bukan HP lain yang kebetulan terhubung. <b>Mulai</b> di baris hanya menjalankan HP itu. <b>Jeda</b> menahan sejenak (termasuk saat menunggu OTP atau sleep); tekan <b>Lanjut</b> untuk meneruskan. <b>Stop</b> langsung menghentikan HP itu, termasuk di tengah otp get atau sleep. <b>1 langkah</b> menjalankan langkah berikutnya saja. Kalau HP berhenti atau error, muncul daftar langkah dan tombol <b>Lanjutkan</b> — pilih langkah yang mau dilanjut, lalu tekan Lanjutkan. <b>Stop</b> langsung menghentikan HP itu dalam setiap keadaan, termasuk saat terputus atau sedang menyambung ulang. Kalau koneksi putus atau sesi berakhir di tengah skrip, HP itu disambung ulang otomatis (sesi tersimpan didahulukan, cek PIN tetap dibatasi 5 per 60 detik) lalu perintah yang gagal diulang, juga saat tab /debug tidak sedang dibuka. HP lain yang sedang berjalan tidak ikut berhenti. Tombol Stop di atas menghentikan semua HP.</p>
   </div>
 
+  <div class="panel" id="stepsPanel">
+    <div class="toolbar" style="margin:0 0 6px"><b>Langkah</b><span class="hint" style="margin:0" id="stepsCount"></span></div>
+    <p class="hint" style="margin-top:0">Setiap baris skrip menjadi satu langkah. Kalau ada yang terlewat, tekan <b>Mulai dari sini</b> supaya HP yang dicentang (yang sedang diam) jalan dari langkah itu sampai selesai, atau <b>1 langkah</b> untuk menjalankan hanya baris itu — boleh dipakai walaupun HP lain masih berjalan. Daftar ini tidak menggulir sendiri saat Bapak sedang menggulir atau mengklik di sini.</p>
+    <div class="tbl-wrap steps-wrap"><table>
+      <thead><tr><th>#</th><th>Perintah</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody id="stepList"></tbody>
+    </table></div>
+  </div>
+
   <div id="captchaBanner" class="captcha-banner" style="display:none">
     <span class="cap-text">CAPTCHA muncul — geser manual di layar di bawah, lalu tekan Lanjutkan.</span>
     <button type="button" class="btn btn-orange btn-xs" onclick="document.querySelector('.layar-panel').scrollIntoView({behavior:'smooth'})">Lihat Layar</button>
@@ -267,15 +276,6 @@ Password:
 
 Koordinat = piksel layar HP 1080×2640. Tidak ada cek layar, kecuali saat ketik password.
 Kalau koneksi HP putus di tengah jalan, web menyambung ulang sendiri (maks. 10 kali) dan mengulang perintah terakhir yang terputus.</div>
-  </div>
-
-  <div class="panel" id="stepsPanel">
-    <div class="toolbar" style="margin:0 0 6px"><b>Langkah</b><span class="hint" style="margin:0" id="stepsCount"></span></div>
-    <p class="hint" style="margin-top:0">Setiap baris skrip menjadi satu langkah. Kalau ada yang terlewat, tekan <b>Mulai dari sini</b> supaya HP yang dicentang (yang sedang diam) jalan dari langkah itu sampai selesai, atau <b>1 langkah</b> untuk menjalankan hanya baris itu — boleh dipakai walaupun HP lain masih berjalan. Daftar ini tidak menggulir sendiri saat Bapak sedang menggulir atau mengklik di sini.</p>
-    <div class="tbl-wrap steps-wrap"><table>
-      <thead><tr><th>#</th><th>Perintah</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
-      <tbody id="stepList"></tbody>
-    </table></div>
   </div>
 
   <div class="panel">

@@ -481,7 +481,7 @@
       var busy = st !== "idle" && st !== "err";
       p.over.innerHTML = "";
       var ic = document.createElement("div"); ic.className = "big"; ic.textContent = busy ? "⏳" : "⛓";
-      var tx = document.createElement("div"); tx.textContent = busy ? (p.s.statusText || "Menghubungkan…") : "Disconnected";
+      var tx = document.createElement("div"); tx.textContent = busy ? (p.s.statusText || "Menghubungkan…") : (p.s.statusText || "Disconnected");
       p.over.appendChild(ic); p.over.appendChild(tx);
       if (!busy) { var b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = "Reconnect"; b.onclick = function (e) { e.stopPropagation(); reconnect(p); }; p.over.appendChild(b); }
     }
