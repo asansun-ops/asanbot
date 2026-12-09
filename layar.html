@@ -496,7 +496,44 @@
     p.canvas = t.querySelector("canvas"); p.ctx = p.canvas.getContext("2d"); p.ctl = t.querySelector(".ctrl"); p.over = t.querySelector(".over");
     p.cb.checked = p.selected;
     t.querySelector(".t").textContent = "#" + p.name + (p.email ? " · " + p.email : "");
-    t.title = "Klik untuk jadikan master";
+    t.title = "Klik untuk jadikan master; seret untuk geser HP ini langsung";
+    // Layar kecil bisa digeser langsung walaupun bukan master: seret di kartu
+    // HP itu akan menggeser HP tersebut (mis. captcha di HP itu) tanpa harus
+    // menjadikannya master dulu. Ketuk biasa tetap menjadikannya master.
+    // Seretan baru dikirim setelah bergerak ~8px, supaya ketukan biasa tidak
+    // sengaja mengetuk sesuatu di HP.
+    function tilePt(e) {
+      var r = p.canvas.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+    }
+    p.canvas.style.touchAction = "none";
+    var tdrag = null;
+    p.canvas.addEventListener("pointerdown", function (e) {
+      if (p.s.status !== "ok") return;
+      tdrag = { x0: e.clientX, y0: e.clientY, on: false };
+      try { p.canvas.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    p.canvas.addEventListener("pointermove", function (e) {
+      if (!tdrag) return;
+      if (!tdrag.on) {
+        if (Math.abs(e.clientX - tdrag.x0) + Math.abs(e.clientY - tdrag.y0) < 8) return;
+        tdrag.on = true;
+        // Supaya layar kecilnya hidup (mode Master saja mematikan decode
+        // non-master), ubah stream ke WebSocket (semua) — master besar tidak berubah.
+        if (streamMode() === "master") { cfg.sync = true; saveCfg(); applySyncMode(); log("Layar #" + p.name + " digeser langsung \u2014 stream diubah ke WebSocket (semua) supaya layar kecilnya hidup."); }
+        var q0 = tilePt({ clientX: tdrag.x0, clientY: tdrag.y0 });
+        touch(p, 0, q0.x, q0.y);
+      }
+      var q = tilePt(e);
+      touch(p, 2, q.x, q.y);
+    });
+    function endTile(e) {
+      if (!tdrag) return;
+      if (tdrag.on) { var q = tilePt(e); touch(p, 1, q.x, q.y); }
+      tdrag = null;
+    }
+    p.canvas.addEventListener("pointerup", endTile);
+    p.canvas.addEventListener("pointercancel", endTile);
     p.cb.onclick = function (e) { e.stopPropagation(); p.selected = p.cb.checked; persist(); updateTop(); };
     t.onclick = function () { setMaster(p); };
     $("grid").insertBefore(t, $("addTile"));
