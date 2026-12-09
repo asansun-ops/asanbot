@@ -40,6 +40,7 @@
   #master { flex:0 0 auto; display:flex; gap:10px; align-items:stretch; }
   #mscreen { background:#000; border:1px solid var(--border); border-radius:18px; padding:6px; position:relative; }
   #mscreen canvas { display:block; height:min(74vh,720px); max-width:90vw; width:auto; aspect-ratio:200/480; border-radius:12px; background:#05070b; cursor:pointer; touch-action:none; outline:none; }
+  #mg { display:none; }
   #mscreen:fullscreen { display:flex; align-items:center; justify-content:center; background:#000; border-radius:0; }
   #mscreen:fullscreen canvas { height:100vh; max-width:100vw; }
   #mempty { position:absolute; inset:6px; display:flex; align-items:center; justify-content:center; text-align:center; color:var(--muted); font-size:.82rem; padding:16px; pointer-events:none; }
@@ -121,14 +122,22 @@
       <select id="qSel"><option value="low">Rendah</option><option value="mid">Sedang</option><option value="high">Tinggi</option></select></label>
     <label class="hint" style="margin:0">FPS maks
       <select id="fSel"><option value="0">Otomatis</option><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></label>
+    <label class="hint" style="margin:0">Render Mode
+      <select id="rSel"><option value="2d">2D Canvas</option><option value="webgl">WebGL</option></select></label>
+    <label class="hint" style="margin:0">Layar Besar
+      <select id="sSel"><option value="ws">WebSocket (semua)</option><option value="master">Master saja (hemat)</option></select></label>
+    <label class="hint" style="margin:0">Server
+      <select id="srvSel" disabled title="Server ditentukan GemPhoneFarm saat stream dibuka, tidak bisa dipilih dari sini"><option value="vn">VN</option></select></label>
     <button class="btn" id="qApply" type="button" title="Sambung ulang agar resolusi/bitrate baru dipakai server">Terapkan (sambung ulang)</button>
   </div>
+  <p class="hint" style="margin:-4px 0 8px">WebGL memakai GPU jadi layar besar lebih halus; kalau patah, coba WebGL + "Master saja" supaya CPU tidak decode semua HP sekaligus. Stream tetap WebSocket (WebRTC tidak disediakan API tautan share), server VN otomatis dari GemPhoneFarm.</p>
   <div id="log"></div>
 
   <div id="stage">
     <div id="master">
       <div id="mscreen">
         <canvas id="mc" width="200" height="480" tabindex="0"></canvas>
+        <canvas id="mg" width="200" height="480" tabindex="0"></canvas>
         <div id="mempty">Belum ada ponsel. Pasang tautan di atas.</div>
       </div>
       <div id="side">
@@ -191,7 +200,7 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var phones = [], master = null, sync = false, seq = 0;
-  var cfg = { q: null, fps: 0 };
+  var cfg = { q: null, fps: 0, render: "2d", stream: "ws" };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || "{}")); } catch (e) {}
 
   if (!SUP) $("nosup").hidden = false;
@@ -201,7 +210,9 @@
   function capFps() { return cfg.fps > 0 ? cfg.fps : PRESETS[effQ()].fps; }
   function thumbFps() { return Math.min(capFps(), 8); }
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
-  function showCfg() { $("qSel").value = effQ(); $("fSel").value = String(cfg.fps || 0); }
+  function showCfg() { $("qSel").value = effQ(); $("fSel").value = String(cfg.fps || 0); $("rSel").value = cfg.render === "webgl" ? "webgl" : "2d"; $("sSel").value = cfg.stream === "master" ? "master" : "ws"; }
+  function renderMode() { return cfg.render === "webgl" ? "webgl" : "2d"; }
+  function streamMode() { return cfg.stream === "master" ? "master" : "ws"; }
   // Parameter stream dipasang di URL WebSocket (maxSize/bitrate/fps); kalau server mengabaikan, throttle di sisi klien tetap jalan.
   (function patchWs() {
     var Native = AC.env.WebSocket;
@@ -216,6 +227,68 @@
       }
     };
   })();
+
+  /* ---------- render WebGL (GPU) untuk layar besar ---------- */
+  var GL = { gl: null, ok: false, tex: null, prog: null, tried: false };
+  function glInit() {
+    if (GL.tried) return GL.ok;
+    GL.tried = true;
+    try {
+      var cv = $("mg");
+      var gl = cv.getContext("webgl", { preserveDrawingBuffer: true, desynchronized: true, alpha: false });
+      if (!gl) return false;
+      var vs = gl.createShader(gl.VERTEX_SHADER);
+      gl.shaderSource(vs, "attribute vec2 p;attribute vec2 t;varying vec2 v;void main(){v=t;gl_Position=vec4(p,0.,1.);}");
+      gl.compileShader(vs);
+      var fs = gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(fs, "precision mediump float;varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,v);}");
+      gl.compileShader(fs);
+      var pr = gl.createProgram();
+      gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+      gl.useProgram(pr);
+      var buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, 1, 0, 1, 1, 1, 1, 1, -1, -1, 0, 0, 1, -1, 1, 0]), gl.STATIC_DRAW);
+      var lp = gl.getAttribLocation(pr, "p"), lt = gl.getAttribLocation(pr, "t");
+      gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 16, 0);
+      gl.enableVertexAttribArray(lt); gl.vertexAttribPointer(lt, 2, gl.FLOAT, false, 16, 8);
+      GL.tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      GL.gl = gl; GL.prog = pr; GL.ok = true;
+    } catch (e) { GL.ok = false; }
+    return GL.ok;
+  }
+  function glDraw(frame, w, h) {
+    var gl = GL.gl, mg = $("mg");
+    if (mg.width !== w || mg.height !== h) { mg.width = w; mg.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.bindTexture(gl.TEXTURE_2D, GL.tex);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame); }
+    catch (e) { return false; }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    return true;
+  }
+  function applyRender() {
+    var webgl = renderMode() === "webgl" && glInit();
+    if (renderMode() === "webgl" && !webgl) { log("WebGL tidak didukung peramban ini → kembali ke 2D Canvas", "err"); cfg.render = "2d"; saveCfg(); $("rSel").value = "2d"; }
+    $("mc").style.display = webgl ? "none" : "block";
+    $("mg").style.display = webgl ? "block" : "none";
+    if (master && master.fw) { // gambar terakhir dipakai lagi supaya layar tidak kosong saat ganti mode
+      if (webgl) glDraw(master.canvas, master.fw, master.fh);
+      else { mc.width = master.fw; mc.height = master.fh; mctx.drawImage(master.canvas, 0, 0, mc.width, mc.height); }
+    }
+    return webgl;
+  }
+  function applyStreamMode() {
+    if (streamMode() !== "master") return;
+    phones.forEach(function (p) { if (p !== master) { decKill(p); p.fw = 0; } });
+    if (master) master.dec.started = false;
+  }
 
   /* ---------- log & modal ---------- */
   function log(msg, cls) {
@@ -294,6 +367,7 @@
   }
   function feed(p, raw) {
     if (!SUP) return;
+    if (streamMode() === "master" && p !== master) return; // hemat: hanya master yang di-decode
     var data = raw instanceof Uint8Array ? raw : new Uint8Array(raw.buffer || raw), d = p.dec;
     if (!p.visible && p !== master) { d.started = false; return; } // kartu di luar layar: berhenti decode, tunggu keyframe saat terlihat
     var sc = scanNal(data), has = function (t) { return sc.types.indexOf(t) >= 0; };
@@ -303,7 +377,7 @@
     if (!d.started) { if (!isKey) return; d.started = true; }
     if (isKey && !has(7) && d.paramSet) data = concat(d.paramSet, data);
     if (!d.decoder || d.decoder.state === "closed") { if (!decInit(p, d.codec || "avc1.42C029")) return; }
-    if (d.decoder.decodeQueueSize > 8) return;
+    if (d.decoder.decodeQueueSize > 8 && !isKey) return; // keyframe jangan dibuang: kalau dibuang, layar macet sampai keyframe berikutnya
     try {
       d.ts += 1000; p.sent.set(d.ts, performance.now());
       if (p.sent.size > 60) p.sent.clear();
@@ -320,11 +394,16 @@
     p.fw = w; p.fh = h;
     if (p === master && now - p.lastM >= 1000 / capFps() - 3) {
       p.lastM = now;
-      if (mc.width !== w || mc.height !== h) { mc.width = w; mc.height = h; }
-      mctx.drawImage(frame, 0, 0);
-      $("mempty").hidden = true;
+      if (renderMode() === "webgl" && GL.ok) {
+        if (glDraw(frame, w, h)) $("mempty").hidden = true;
+        else { cfg.render = "2d"; saveCfg(); applyRender(); if (mc.width !== w || mc.height !== h) { mc.width = w; mc.height = h; } mctx.drawImage(frame, 0, 0); $("mempty").hidden = true; }
+      } else {
+        if (mc.width !== w || mc.height !== h) { mc.width = w; mc.height = h; }
+        mctx.drawImage(frame, 0, 0);
+        $("mempty").hidden = true;
+      }
     }
-    if (p.visible && now - p.lastT >= 1000 / thumbFps() - 3) {
+    if (streamMode() !== "master" && p.visible && now - p.lastT >= 1000 / thumbFps() - 3) {
       p.lastT = now;
       var tw = Math.min(w, 160), th = Math.round(h * tw / w);
       if (p.canvas.width !== tw || p.canvas.height !== th) { p.canvas.width = tw; p.canvas.height = th; }
@@ -413,9 +492,13 @@
     if (master === p) return;
     var old = master; master = p;
     if (old) refresh(old);
+    applyStreamMode(); // mode "Master saja": decoder HP lama dimatikan, master baru mulai dari keyframe
     // tampilkan dulu gambar tile (buram) supaya layar tidak kosong saat ponsel diam
     mc.width = p.fw || 200; mc.height = p.fh || 480; mctx.fillStyle = "#05070b"; mctx.fillRect(0, 0, mc.width, mc.height);
-    if (p.fw) mctx.drawImage(p.canvas, 0, 0, mc.width, mc.height);
+    if (p.fw) {
+      mctx.drawImage(p.canvas, 0, 0, mc.width, mc.height);
+      if (renderMode() === "webgl" && GL.ok) glDraw(p.canvas, p.fw, p.fh);
+    }
     p.dec.started = false;
     refresh(p);
   }
@@ -491,24 +574,27 @@
   }
   var drag = null, lastMove = 0;
   function pt(e) {
-    var r = mc.getBoundingClientRect();
+    var r = (e.currentTarget || mc).getBoundingClientRect();
     return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
   }
-  mc.addEventListener("pointerdown", function (e) {
+  function bindScreen(c) {
+  c.addEventListener("pointerdown", function (e) {
     if (!master || master.s.status !== "ok") return;
-    e.preventDefault(); mc.focus(); try { mc.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault(); c.focus(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
     drag = { list: targets() }; var q = pt(e); drag.last = q;
     eachT(drag.list, function (p) { touch(p, 0, q.x, q.y); });
   });
-  mc.addEventListener("pointermove", function (e) {
+  c.addEventListener("pointermove", function (e) {
     if (!drag) return; var now = performance.now(); if (now - lastMove < 25) return; lastMove = now;
     var q = pt(e); drag.last = q; eachT(drag.list, function (p) { touch(p, 2, q.x, q.y); });
   });
   function up(e) { if (!drag) return; var q = pt(e); var l = drag.list; drag = null; eachT(l, function (p) { touch(p, 1, q.x, q.y); }); }
-  mc.addEventListener("pointerup", up); mc.addEventListener("pointercancel", up);
-  mc.addEventListener("keydown", function (e) {
+  c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  c.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === "v" || e.key === "V")) { e.preventDefault(); doPaste(); }
   });
+  }
+  bindScreen(mc); bindScreen($("mg"));
   async function doPaste() {
     if (!navigator.clipboard || !navigator.clipboard.readText) { log("Peramban tidak bisa membaca papan klip.", "err"); return; }
     var text; try { text = await navigator.clipboard.readText(); } catch (e) { log("Izin papan klip ditolak.", "err"); return; }
@@ -521,7 +607,8 @@
   }
   function doShot() {
     if (!master || !master.fw) { log("Belum ada gambar.", "err"); return; }
-    mc.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ponsel-" + master.name + "-" + Date.now() + ".png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }, "image/png");
+    var cv = (renderMode() === "webgl" && GL.ok) ? $("mg") : mc;
+    cv.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "ponsel-" + master.name + "-" + Date.now() + ".png"; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }, "image/png");
   }
   function doReboot() {
     var l = targets(); if (!l.length) return;
@@ -589,6 +676,8 @@
   };
   $("qSel").onchange = function () { cfg.q = $("qSel").value; saveCfg(); log("Kualitas: " + PRESETS[cfg.q].label + " (klik Terapkan untuk sambung ulang)"); };
   $("fSel").onchange = function () { cfg.fps = +$("fSel").value || 0; saveCfg(); };
+  $("rSel").onchange = function () { cfg.render = $("rSel").value; saveCfg(); applyRender(); log("Render Mode: " + (cfg.render === "webgl" ? "WebGL (GPU)" : "2D Canvas") + " — langsung dipakai, tanpa sambung ulang"); };
+  $("sSel").onchange = function () { cfg.stream = $("sSel").value; saveCfg(); applyStreamMode(); log("Layar Besar: " + (cfg.stream === "master" ? "Master saja — grid berhenti decode (hemat CPU)" : "WebSocket — semua HP di-decode")); };
   $("qApply").onclick = async function () { var l = phones.filter(function (p) { return p.s.status === "ok"; }); log("Sambung ulang " + l.length + " ponsel dengan kualitas " + PRESETS[effQ()].label + " / " + capFps() + " FPS"); for (var i = 0; i < l.length; i++) { await reconnect(l[i]); } };
 
   // tile "+ Rent Phone"
@@ -602,7 +691,7 @@
     var saved = JSON.parse(localStorage.getItem(PH_KEY) || "[]");
     saved.forEach(function (r) { if (r && r.token && r.pin) addPhone(r.token, r.pin, r.email, r.name, r.sel); });
   } catch (e) {}
-  showCfg(); updateTop();
+  showCfg(); applyRender(); updateTop();
   if (phones.length) { $("addpanel").open = false; connectAll(); }
   window.addEventListener("beforeunload", function () { phones.forEach(function (p) { try { AC.closeSession(p.s); } catch (e) {} }); });
 })();
