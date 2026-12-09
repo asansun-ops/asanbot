@@ -243,6 +243,17 @@ OTP otomatis (satu-satunya yang web kerjakan sendiri):
   otp tap1                 ketuk digit OTP di keypad OTP 2 S7 (1440×2560). Jeda antar angka ~400 ms.
 
 
+Captcha (deteksi + jeda, geser manual — TIDAK ada pemecah otomatis):
+  captcha cek              cek sekali: kalau ada kata captcha/slider di layar, HP dijeda.
+  captcha jeda             jeda manual sekarang (untuk captcha slider gambar tanpa teks).
+  captcha auto on          deteksi otomatis nyala (bawaan: nyala, cek tiap 20 detik saat skrip jalan).
+  captcha auto off         deteksi otomatis mati.
+  Kalau captcha ketemu, skrip berhenti dan log "CAPTCHA muncul — HP dijeda". Geser manual di layar
+  sampai selesai, lalu tekan Lanjutkan. Tombol "Cek Captcha" di baris HP juga bisa dipakai kapan saja.
+  Deteksi membaca teks layar (uiautomator dump); slider gambar murni tanpa teks tidak terdeteksi,
+  jadi pakai "captcha jeda" manual. Kirim screenshot/teks captcha-nya supaya kata deteksinya ditambah.
+
+
 Password:
   ketik password           setelah kolom diketuk: deteksi mode keyboard, ketik password dari kolom pengaturan, lalu cek isinya
   ketik password 933 1393  sama, plus tekan ikon mata di koordinat itu saat memeriksa (disarankan)

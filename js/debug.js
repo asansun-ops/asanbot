@@ -1133,6 +1133,7 @@
     bits.push('<button type="button" class="btn btn-green btn-xs" data-pact="start"' + tok + (run ? " disabled" : "") + ">Mulai</button>");
     bits.push(connBtnHtml(s, i));
     bits.push('<button type="button" class="btn btn-orange btn-xs" data-pact="pause"' + tok + (!run ? " disabled" : "") + ">" + (paused ? "Lanjut" : "Jeda") + "</button>");
+    bits.push('<button type="button" class="btn btn-gray btn-xs" data-pact="captcha"' + tok + (!live ? " disabled" : "") + ' title="Cek apakah ada captcha di layar HP ini">Cek Captcha</button>');
     bits.push('<button type="button" class="btn btn-red btn-xs" data-pact="stop"' + tok + (!run ? " disabled" : "") + ">Stop</button>");
     bits.push('<button type="button" class="btn btn-gray btn-xs" data-pact="one"' + tok + (run ? " disabled" : "") + ">1 langkah</button>");
     if (n && !run) bits.push(resumePickHtml(s, i, n));
@@ -1793,6 +1794,12 @@
           steps.push({ lineNo, raw: p, type: "otptap" });
         } else if ((m = p.match(/^ketik\s+password(?:\s+(-?\d+)\s+(-?\d+))?$/i))) {
           steps.push({ lineNo, raw: p, type: "typepw", eyeX: m[1] != null ? +m[1] : null, eyeY: m[2] != null ? +m[2] : null });
+        } else if (/^captcha\s+cek$/i.test(p)) {
+          steps.push({ lineNo, raw: p, type: "captchacheck" });
+        } else if (/^captcha\s+jeda$/i.test(p)) {
+          steps.push({ lineNo, raw: p, type: "captchahold" });
+        } else if ((m = p.match(/^captcha\s+auto\s+(on|off)$/i))) {
+          steps.push({ lineNo, raw: p, type: "captchaauto", on: m[1].toLowerCase() === "on" });
         } else {
           steps.push({ lineNo, raw: p, type: "err", error: "Perintah tidak dikenali: " + p });
         }
@@ -2537,6 +2544,9 @@
     if (st.type === "otppaste") { await otpPaste(s); return; }
     if (st.type === "otptap") { await otpTap(s); return; }
     if (st.type === "otptap1") { await otpTap1(s); return; }
+    if (st.type === "captchacheck") { const hit = await raceAbort(s, checkCaptcha(s)); if (hit) captchaPause(s, hit); else log(s, "Cek captcha: tidak ada captcha di layar."); return; }
+    if (st.type === "captchahold") { captchaPause(s, "manual"); return; }
+    if (st.type === "captchaauto") { s.captchaAuto = !!st.on; log(s, "Deteksi captcha otomatis: " + (s.captchaAuto ? "nyala (cek tiap 20 detik)" : "mati")); return; }
     if (st.type === "typepw") { await typePasswordCmd(s, st, resume); return; }
   }
 
@@ -2557,6 +2567,22 @@
       if (isAborted(s)) {
         if (st.stepN) s.resumeN = st.stepN;
         throw abortedError();
+      }
+      // Deteksi captcha otomatis (default nyala, paling sering tiap 20 detik):
+      // baca teks layar; kalau captcha ketemu, jeda dan tunggu geser manual.
+      if (s.captchaAuto !== false && st.type !== "sleep" && !isAborted(s)) {
+        const now = Date.now();
+        if (!s._captchaLast || now - s._captchaLast >= CAPTCHA_CHECK_MS) {
+          s._captchaLast = now;
+          let hit = null;
+          try { hit = await raceAbort(s, checkCaptcha(s)); } catch (e) { if (isAborted(s)) throw e; hit = null; }
+          if (hit && !isAborted(s)) {
+            captchaPause(s, hit);
+            while (s.paused && !isAborted(s)) await sleepUntilWake(s, 250);
+            if (isAborted(s)) { if (st.stepN) s.resumeN = st.stepN; throw new Error("Dihentikan"); }
+            s._captchaLast = Date.now();
+          }
+        }
       }
       if (st.type === "err") throw new Error("Baris " + st.lineNo + ": " + st.error);
       if (st.stepN) { s.runStepN = st.stepN; renderSteps(); }
@@ -2831,6 +2857,35 @@
     }
     paintRow(s);
     renderSteps();
+  }
+
+
+  // ---------- deteksi captcha (jeda, geser manual) ----------
+  // TIDAK ada pemecah captcha otomatis: fungsi ini hanya MEMBACA teks layar
+  // (uiautomator dump, seperti cek teks lainnya) untuk kata-kata captcha.
+  // Kalau ketemu, HP dijeda dan pengguna menggeser manual di layar, lalu Lanjutkan.
+  // Kalau captcha-nya slider gambar tanpa teks, dump tidak melihatnya — pakai
+  // perintah "captcha jeda" manual. Kata-kata bisa ditambah kalau ada screenshot
+  // / teks yang muncul saat captcha tampil.
+  const CAPTCHA_WORDS = ["captcha", "slide to verify", "drag the slider", "slide to complete", "drag to verify", "complete the puzzle", "verify you are human", "i am not a robot", "verify your identity", "geser untuk verifikasi", "verifikasi keamanan", "geser untuk melanjutkan"];
+  const CAPTCHA_CHECK_MS = 20000; // deteksi otomatis paling sering tiap 20 detik per HP
+  async function checkCaptcha(s) {
+    try {
+      const r = await C.findText(s, { id: "0" }, CAPTCHA_WORDS, { timeoutMs: 12000 });
+      const hit = r && r.hits && r.hits[0];
+      return hit ? (hit.text || "captcha") : null;
+    } catch (e) { return null; } // dump tidak terbaca / dijaga: anggap tidak ada, jangan gagalkan skrip
+  }
+  function captchaPause(s, hit) {
+    if (!s || !s.running) return false;
+    s.captchaHold = true;
+    if (s.runStepN) s.resumeN = s.runStepN;
+    s.paused = true;
+    wakeWait(s);
+    log(s, "CAPTCHA muncul" + (hit ? " (" + hit + ")" : "") + " \u2014 HP dijeda. Geser manual di layar sampai selesai, lalu tekan Lanjutkan.", "err");
+    paintRow(s);
+    renderSteps();
+    return true;
   }
 
   function clearStartFlags(s) {
@@ -3441,6 +3496,15 @@
     if (!s) { log(null, "HP pada tombol itu tidak ditemukan. Muat ulang halaman (Ctrl+F5), lalu coba lagi.", "err"); return; }
     const act = btn.getAttribute("data-pact");
     if (act === "start") startOne(s, { fromN: 1 });
+    else if (act === "captcha") {
+      if (!isLive(s)) { log(s, "HP belum terhubung.", "err"); return; }
+      log(s, "Mengecek captcha di layar…");
+      checkCaptcha(s).then(function (hit) {
+        if (!hit) { log(s, "Cek captcha: tidak ada captcha di layar."); return; }
+        if (s.running) captchaPause(s, hit);
+        else log(s, "CAPTCHA ketemu (" + hit + ") — geser manual di layar, lalu tekan Mulai/Lanjutkan.", "err");
+      });
+    }
     else if (act === "pause") pauseOne(s);
     else if (act === "stop") stopOne(s);
     else if (act === "conn") toggleConnectOne(s);
