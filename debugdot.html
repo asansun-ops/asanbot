@@ -266,9 +266,10 @@ Captcha (deteksi + jeda, geser manual — TIDAK ada pemecah otomatis):
   captcha jeda             jeda manual sekarang (untuk captcha slider gambar tanpa teks).
   captcha auto on          deteksi otomatis nyala (bawaan: nyala, cek tiap 20 detik saat skrip jalan).
   captcha auto off         deteksi otomatis mati.
+  captcha lanjut auto off  matikan lanjut otomatis (bawaan: nyala — setelah digeser, skrip lanjut sendiri).
   Setelah otp get / otp paste / otp tap, web otomatis cek ada captcha/tidak. Kalau ada, skrip dijeda
   dan captcha-nya dimunculkan di panel Layar di bawah (HP itu jadi layar besar) — geser manual di situ,
-  lalu tekan Lanjutkan. Tombol "Cek Captcha" di baris HP juga bisa dipakai kapan saja.
+  skrip lanjut sendiri setelah captcha hilang (atau tekan Lanjutkan). Tombol "Cek Captcha" di baris HP juga bisa dipakai kapan saja.
   Deteksi membaca teks layar (uiautomator dump); slider gambar murni tanpa teks tidak terdeteksi,
   jadi pakai "captcha jeda" manual. Kirim screenshot/teks captcha-nya supaya kata deteksinya ditambah.
 

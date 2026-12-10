@@ -1809,6 +1809,8 @@
           steps.push({ lineNo, raw: p, type: "captchahold" });
         } else if ((m = p.match(/^captcha\s+auto\s+(on|off)$/i))) {
           steps.push({ lineNo, raw: p, type: "captchaauto", on: m[1].toLowerCase() === "on" });
+        } else if ((m = p.match(/^captcha\s+lanjut\s+auto\s+(on|off)$/i))) {
+          steps.push({ lineNo, raw: p, type: "captchalanjut", on: m[1].toLowerCase() === "on" });
         } else {
           steps.push({ lineNo, raw: p, type: "err", error: "Perintah tidak dikenali: " + p });
         }
@@ -2541,6 +2543,7 @@
     if (st.type === "captchacheck") { const hit = await raceAbort(s, checkCaptcha(s)); if (hit) captchaPause(s, hit); else log(s, "Cek captcha: tidak ada captcha di layar."); return; }
     if (st.type === "captchahold") { captchaPause(s, "manual"); return; }
     if (st.type === "captchaauto") { s.captchaAuto = !!st.on; log(s, "Deteksi captcha otomatis: " + (s.captchaAuto ? "nyala (cek tiap 20 detik)" : "mati")); return; }
+    if (st.type === "captchalanjut") { s.captchaAutoResume = !!st.on; log(s, "Lanjut otomatis setelah captcha: " + (s.captchaAutoResume ? "nyala" : "mati")); return; }
     if (st.type === "typepw") { await typePasswordCmd(s, st, resume); return; }
   }
 
@@ -2858,15 +2861,16 @@
   // ---------- deteksi captcha (jeda, geser manual) ----------
   // TIDAK ada pemecah captcha otomatis: fungsi ini hanya MEMBACA teks layar
   // (uiautomator dump, seperti cek teks lainnya) untuk kata-kata captcha.
-  // Kalau ketemu, HP dijeda dan pengguna menggeser manual di layar, lalu Lanjutkan.
+  // Kalau ketemu, HP dijeda dan pengguna menggeser manual di layar; skrip
+  // lanjut sendiri setelah captcha hilang (pengawas captchaWatch), atau Lanjutkan manual.
   // Kalau captcha-nya slider gambar tanpa teks, dump tidak melihatnya — pakai
   // perintah "captcha jeda" manual. Kata-kata bisa ditambah kalau ada screenshot
   // / teks yang muncul saat captcha tampil.
   const CAPTCHA_WORDS = ["captcha", "slide to verify", "drag the slider", "slide to complete", "drag to verify", "complete the puzzle", "verify you are human", "i am not a robot", "verify your identity", "image verification", "verification required", "geser untuk verifikasi", "verifikasi keamanan", "geser untuk melanjutkan"];
   const CAPTCHA_CHECK_MS = 20000; // deteksi otomatis paling sering tiap 20 detik per HP
-  async function checkCaptcha(s) {
+  async function checkCaptcha(s, timeoutMs) {
     try {
-      const r = await C.findText(s, { id: "0" }, CAPTCHA_WORDS, { timeoutMs: 12000 });
+      const r = await C.findText(s, { id: "0" }, CAPTCHA_WORDS, { timeoutMs: timeoutMs || 12000 });
       const hit = r && r.hits && r.hits[0];
       return hit ? (hit.text || "captcha") : null;
     } catch (e) { return null; } // dump tidak terbaca / dijaga: anggap tidak ada, jangan gagalkan skrip
@@ -2877,11 +2881,43 @@
     if (s.runStepN) s.resumeN = s.runStepN;
     s.paused = true;
     wakeWait(s);
-    log(s, "CAPTCHA muncul" + (hit ? " (" + hit + ")" : "") + " \u2014 HP dijeda. Geser manual di layar sampai selesai, lalu tekan Lanjutkan.", "err");
+    log(s, "CAPTCHA muncul" + (hit ? " (" + hit + ")" : "") + " \u2014 HP dijeda. Geser manual di layar sampai selesai; skrip lanjut sendiri setelah captcha hilang.", "err");
     showCaptcha(s, hit);
     paintRow(s);
     renderSteps();
+    captchaWatch(s);
     return true;
+  }
+
+  // Lanjut otomatis setelah digeser manual: pengawas ini mengecek layar
+  // tiap ~13 detik; kalau teks captcha sudah tidak ada 2x berturut-turut,
+  // HP dilanjutkan sendiri. Ini BUKAN pemecah captcha — hanya memperhatikan
+  // apakah captcha-nya sudah hilang setelah Bapak geser. Berhenti sendiri
+  // setelah ~10 menit; Lanjutkan manual tetap bisa kapan saja.
+  const CAPTCHA_WATCH_MAX = 50; // ~10 menit
+  async function captchaWatch(s) {
+    var clean = 0;
+    for (var i = 0; i < CAPTCHA_WATCH_MAX; i++) {
+      await C.sleep(5000);
+      if (!s.running || !s.captchaHold || !s.paused) return;
+      if (s.captchaAutoResume === false) return;
+      var hit = null;
+      try { hit = await checkCaptcha(s, 8000); } catch (e) { hit = null; }
+      if (!s.running || !s.captchaHold || !s.paused) return;
+      if (hit) { clean = 0; continue; }
+      clean++;
+      if (clean >= 2) {
+        s.captchaHold = false;
+        s.paused = false;
+        wakeWait(s);
+        hideCaptchaBanner();
+        log(s, "Captcha selesai (tidak terdeteksi lagi) — skrip lanjut otomatis.");
+        paintRow(s);
+        renderSteps();
+        return;
+      }
+    }
+    log(s, "Pengecekan captcha otomatis berhenti setelah 10 menit — tekan Lanjutkan manual kalau sudah selesai geser.");
   }
 
 
@@ -2894,7 +2930,7 @@
     if (b) {
       b.style.display = "";
       var t = b.querySelector(".cap-text");
-      if (t) t.textContent = "CAPTCHA muncul di " + (s.name || "HP") + (hit ? " (" + hit + ")" : "") + " — geser manual di layar di bawah, lalu tekan Lanjutkan.";
+      if (t) t.textContent = "CAPTCHA muncul di " + (s.name || "HP") + (hit ? " (" + hit + ")" : "") + " — geser manual di layar di bawah; skrip lanjut sendiri setelah captcha hilang (atau tekan Lanjutkan).";
     }
     var panel = document.querySelector(".layar-panel");
     if (panel) { panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "start" }); }
