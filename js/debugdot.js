@@ -2862,7 +2862,7 @@
   // Kalau captcha-nya slider gambar tanpa teks, dump tidak melihatnya — pakai
   // perintah "captcha jeda" manual. Kata-kata bisa ditambah kalau ada screenshot
   // / teks yang muncul saat captcha tampil.
-  const CAPTCHA_WORDS = ["captcha", "slide to verify", "drag the slider", "slide to complete", "drag to verify", "complete the puzzle", "verify you are human", "i am not a robot", "verify your identity", "geser untuk verifikasi", "verifikasi keamanan", "geser untuk melanjutkan"];
+  const CAPTCHA_WORDS = ["captcha", "slide to verify", "drag the slider", "slide to complete", "drag to verify", "complete the puzzle", "verify you are human", "i am not a robot", "verify your identity", "image verification", "verification required", "geser untuk verifikasi", "verifikasi keamanan", "geser untuk melanjutkan"];
   const CAPTCHA_CHECK_MS = 20000; // deteksi otomatis paling sering tiap 20 detik per HP
   async function checkCaptcha(s) {
     try {
