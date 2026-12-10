@@ -431,7 +431,25 @@
     phones.forEach(function (p) {
       var ok = p.s.status === "ok";
       var ms = p.latN ? Math.round(p.latSum / p.latN) : 0;
-      p.badge.textContent = ok ? (p.frames + "F " + ms + "ms") : "";
+      // Badge seperti grivinds: total frame sejak tersambung (bukan per detik).
+      if (ok) p.framesTotal = (p.framesTotal || 0) + p.frames;
+      p.badge.textContent = ok ? (p.framesTotal + "F " + ms + "ms") : "";
+      // Watchdog: terhubung tapi tidak ada frame sama sekali (stream nyangkut
+      // — WS kebuka tapi server tidak mengirim gambar, mis. sesi stream lama
+      // belum mati saat sambung ulang). Coba sambung ulang otomatis, maks. 2x.
+      var shouldWatch = ok && (streamMode() !== "master" || p === master);
+      if (shouldWatch && p.frames === 0) {
+        p._noFrameSecs = (p._noFrameSecs || 0) + 1;
+        if (p._noFrameSecs >= 15 && (p._noFrameRetries || 0) < 2 && Date.now() - (p._noFrameRetryAt || 0) > 30000) {
+          p._noFrameRetries = (p._noFrameRetries || 0) + 1;
+          p._noFrameRetryAt = Date.now();
+          p._noFrameSecs = 0;
+          log("#" + p.name + ": terhubung tapi 15 detik tidak ada gambar — sambung ulang otomatis (" + p._noFrameRetries + "/2).", "err");
+          reconnect(p);
+        }
+      } else {
+        p._noFrameSecs = 0;
+      }
       p.frames = 0; p.latSum = 0; p.latN = 0;
     });
   }, 1000);

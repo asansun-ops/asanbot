@@ -330,7 +330,7 @@
     s.deviceId = sp.device_id || sp.deviceId || jwtPayload(s.guestToken).device_id || "";
     s.statusText = "Menghubungkan…"; changed(s);
     let ws;
-    try { ws = await openWs(buildWsUrl(sd.stream_url, sd.session_id || "", sd.token), 10000); }
+    try { ws = await openWs(buildWsUrl(sd.stream_url, sd.session_id || "", sd.token), 20000); }
     catch (e) { return fail(e.message || "WebSocket gagal"); }
     s.codec = makeCodec();
     attachSocket(s, ws);
